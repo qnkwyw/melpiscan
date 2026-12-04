@@ -293,33 +293,30 @@ function configureBookTilt() {
   let targetY = 0;
   let rotationX = 0;
   let rotationY = 0;
-  let velocityX = 0;
-  let velocityY = 0;
   let frame = 0;
+  let lastFrameTime = 0;
 
-  function animate() {
+  function animate(timestamp) {
     frame = 0;
-    velocityX = (velocityX + (targetX - rotationX) * 0.12) * 0.76;
-    velocityY = (velocityY + (targetY - rotationY) * 0.12) * 0.76;
-    rotationX += velocityX;
-    rotationY += velocityY;
+    const elapsed = lastFrameTime ? Math.min(timestamp - lastFrameTime, 50) : 16;
+    const follow = 1 - Math.exp(-elapsed / 100);
+    lastFrameTime = timestamp;
+    rotationX += (targetX - rotationX) * follow;
+    rotationY += (targetY - rotationY) * follow;
     book.style.setProperty("--book-tilt-x", `${rotationX}deg`);
     book.style.setProperty("--book-tilt-y", `${rotationY}deg`);
 
     if (
       Math.abs(targetX - rotationX) > 0.02 ||
-      Math.abs(targetY - rotationY) > 0.02 ||
-      Math.abs(velocityX) > 0.02 ||
-      Math.abs(velocityY) > 0.02
+      Math.abs(targetY - rotationY) > 0.02
     ) {
       frame = window.requestAnimationFrame(animate);
     } else {
-      rotationX = 0;
-      rotationY = 0;
-      velocityX = 0;
-      velocityY = 0;
-      book.style.setProperty("--book-tilt-x", "0deg");
-      book.style.setProperty("--book-tilt-y", "0deg");
+      rotationX = targetX;
+      rotationY = targetY;
+      lastFrameTime = 0;
+      book.style.setProperty("--book-tilt-x", `${rotationX}deg`);
+      book.style.setProperty("--book-tilt-y", `${rotationY}deg`);
     }
   }
 

@@ -154,6 +154,16 @@ select {
   text-decoration: none;
 }
 
+.brand span {
+  text-shadow: 0 0 8px var(--accent), 0 0 22px var(--glow);
+  transition: text-shadow 180ms ease;
+}
+
+.brand:hover span,
+.brand:focus-visible span {
+  text-shadow: 0 0 8px var(--accent), 0 0 16px var(--accent), 0 0 28px var(--glow);
+}
+
 .brand-mark {
   display: block;
   width: 40px;
@@ -652,5 +662,9 @@ main {
 @media (prefers-reduced-motion: reduce) {
   .book-object {
     will-change: auto;
+  }
+
+  .brand span {
+    transition: none;
   }
 }
