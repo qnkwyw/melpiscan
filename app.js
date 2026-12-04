@@ -282,6 +282,70 @@ function renderEpisodes(episodes) {
   }
 }
 
+function configureBookTilt() {
+  const scene = document.querySelector("[data-book-scene]");
+  const book = document.querySelector("[data-book-object]");
+  if (!scene || !book || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    return;
+  }
+
+  let targetX = 0;
+  let targetY = 0;
+  let rotationX = 0;
+  let rotationY = 0;
+  let velocityX = 0;
+  let velocityY = 0;
+  let frame = 0;
+
+  function animate() {
+    frame = 0;
+    velocityX = (velocityX + (targetX - rotationX) * 0.12) * 0.76;
+    velocityY = (velocityY + (targetY - rotationY) * 0.12) * 0.76;
+    rotationX += velocityX;
+    rotationY += velocityY;
+    book.style.setProperty("--book-tilt-x", `${rotationX}deg`);
+    book.style.setProperty("--book-tilt-y", `${rotationY}deg`);
+
+    if (
+      Math.abs(targetX - rotationX) > 0.02 ||
+      Math.abs(targetY - rotationY) > 0.02 ||
+      Math.abs(velocityX) > 0.02 ||
+      Math.abs(velocityY) > 0.02
+    ) {
+      frame = window.requestAnimationFrame(animate);
+    } else {
+      rotationX = 0;
+      rotationY = 0;
+      velocityX = 0;
+      velocityY = 0;
+      book.style.setProperty("--book-tilt-x", "0deg");
+      book.style.setProperty("--book-tilt-y", "0deg");
+    }
+  }
+
+  function scheduleAnimation() {
+    if (!frame) frame = window.requestAnimationFrame(animate);
+  }
+
+  scene.addEventListener("pointermove", (event) => {
+    if (event.pointerType !== "mouse") return;
+    const bounds = scene.getBoundingClientRect();
+    const x = (event.clientX - bounds.left) / bounds.width;
+    const y = (event.clientY - bounds.top) / bounds.height;
+    targetX = (0.5 - y) * 16;
+    targetY = (x - 0.5) * 22;
+    book.style.setProperty("--gloss-x", `${x * 100}%`);
+    book.style.setProperty("--gloss-y", `${y * 100}%`);
+    scheduleAnimation();
+  });
+
+  scene.addEventListener("pointerleave", () => {
+    targetX = 0;
+    targetY = 0;
+    scheduleAnimation();
+  });
+}
+
 async function loadEpisodes() {
   if (!client) return;
 
@@ -650,6 +714,7 @@ document.querySelector("#home-link").addEventListener("click", showHome);
 
 setTheme(localStorage.getItem("melpiscan-theme") || "purple");
 setLanguage(localStorage.getItem("melpiscan-language") || "th");
+configureBookTilt();
 configureSupabase();
 
 if (client) {
