@@ -243,6 +243,34 @@ async function isPng(file) {
   );
 }
 
+function resizeImage(file, maxWidth = 1200, maxHeight = 1600, quality = 0.85) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.src = URL.createObjectURL(file);
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      let { width, height } = img;
+      if (width > maxWidth || height > maxHeight) {
+        const ratio = Math.min(maxWidth / width, maxHeight / height);
+        width = Math.floor(width * ratio);
+        height = Math.floor(height * ratio);
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, width, height);
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(img.src);
+        resolve(blob);
+      }, "image/png", quality);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src);
+      reject(new Error("ไม่สามารถโหลดภาพเพื่อปรับขนาดได้"));
+    };
+  });
+}
+
 function renderEpisodes(episodes) {
   episodeList.replaceChildren();
   seriesFeature.hidden = episodes.length === 0;
@@ -409,9 +437,11 @@ async function publishEpisode(event) {
   const storagePath = `${currentUser.id}/${crypto.randomUUID()}.png`;
 
   try {
+    ownerStatus.textContent = "กำลังปรับขนาดภาพ...";
+    const resizedBlob = await resizeImage(file);
     const { error: uploadError } = await client.storage
       .from("episodes")
-      .upload(storagePath, file, { contentType: "image/png", upsert: false });
+      .upload(storagePath, resizedBlob, { contentType: "image/png", upsert: false });
     if (uploadError) throw uploadError;
 
     const { error: insertError } = await client
