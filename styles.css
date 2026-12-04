@@ -324,6 +324,37 @@ main {
   margin: 0 auto;
 }
 
+.series-feature {
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) 1fr;
+  align-items: center;
+  gap: clamp(18px, 4vw, 36px);
+  width: min(100%, 960px);
+  margin: 24px auto 30px;
+  padding: clamp(16px, 3vw, 24px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+
+.series-cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  object-fit: cover;
+}
+
+.series-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 4vw, 2.4rem);
+}
+
+.library-title {
+  margin: 0 0 14px;
+  font-size: 1.15rem;
+}
+
 .episode-list {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr));
@@ -514,6 +545,12 @@ main {
 }
 
 @media (max-width: 560px) {
+  .series-feature {
+    grid-template-columns: 100px 1fr;
+    gap: 16px;
+    padding: 16px;
+  }
+
   .topbar {
     flex-wrap: wrap;
     padding: 0 12px;

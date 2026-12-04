@@ -9,10 +9,10 @@
     />
     <meta name="theme-color" content="#160f20" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=4" />
+    <link rel="stylesheet" href="./styles.css?v=5" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=4" defer></script>
+    <script src="./app.js?v=5" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -64,7 +64,19 @@
           </form>
           <p id="owner-status" class="owner-status" role="status" aria-live="polite"></p>
         </section>
+        <section id="series-feature" class="series-feature" aria-labelledby="series-title" hidden>
+          <img
+            class="series-cover"
+            src="./lookism-cover.png"
+            alt="Lookism cover"
+            width="222"
+            height="390"
+            decoding="async"
+          />
+          <h2 id="series-title" class="series-title">Lookism</h2>
+        </section>
         <section id="episode-library" class="episode-library" aria-label="ตอนที่เผยแพร่" data-i18n-aria-label="episodeLibraryLabel">
+          <h2 class="library-title" data-i18n="episodeLibraryLabel">ตอนที่เผยแพร่</h2>
           <div id="episode-list" class="episode-list"></div>
         </section>
       </section>

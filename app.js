@@ -2,6 +2,7 @@ const config = window.MELPISCAN_CONFIG || {};
 const home = document.querySelector("#home");
 const reader = document.querySelector("#reader");
 const episodeList = document.querySelector("#episode-list");
+const seriesFeature = document.querySelector("#series-feature");
 const pageStatus = document.querySelector("#page-status");
 const ownerPanel = document.querySelector("#owner-panel");
 const uploadForm = document.querySelector("#episode-upload-form");
@@ -243,6 +244,7 @@ async function isPng(file) {
 
 function renderEpisodes(episodes) {
   episodeList.replaceChildren();
+  seriesFeature.hidden = episodes.length === 0;
 
   for (const episode of episodes) {
     const card = document.createElement("article");
