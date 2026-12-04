@@ -15,6 +15,9 @@ const signOutButton = document.querySelector("#sign-out-button");
 const loginDialog = document.querySelector("#login-dialog");
 const loginForm = document.querySelector("#login-form");
 const loginStatus = document.querySelector("#login-status");
+const passwordRecoveryButton = document.querySelector("#password-recovery-button");
+const passwordResetForm = document.querySelector("#password-reset-form");
+const passwordResetStatus = document.querySelector("#password-reset-status");
 const discordLoginButton = document.querySelector("#discord-login-button");
 const linkDiscordButton = document.querySelector("#link-discord-button");
 const readerTitle = document.querySelector("#reader-title");
@@ -57,6 +60,18 @@ const translations = {
     loginTitle: "เข้าสู่ระบบเจ้าของ",
     emailLabel: "อีเมล",
     passwordLabel: "รหัสผ่าน",
+    forgotPassword: "ลืมรหัสผ่าน?",
+    recoveryEmailRequired: "กรอกอีเมลเจ้าของก่อนขอลิงก์รีเซ็ตรหัสผ่าน",
+    recoveryEmailSent: "ส่งลิงก์รีเซ็ตรหัสผ่านแล้ว กรุณาตรวจอีเมล",
+    recoveryEmailError: "ส่งลิงก์รีเซ็ตรหัสผ่านไม่สำเร็จ",
+    resetPasswordTitle: "ตั้งรหัสผ่านใหม่",
+    newPasswordLabel: "รหัสผ่านใหม่",
+    confirmPasswordLabel: "ยืนยันรหัสผ่านใหม่",
+    passwordMismatch: "รหัสผ่านทั้งสองช่องไม่ตรงกัน",
+    saveNewPassword: "บันทึกรหัสผ่านใหม่",
+    passwordResetInProgress: "กำลังบันทึกรหัสผ่าน...",
+    passwordResetError: "เปลี่ยนรหัสผ่านไม่สำเร็จ",
+    passwordUpdated: "เปลี่ยนรหัสผ่านแล้ว ตอนนี้เข้าสู่ระบบด้วยรหัสผ่านใหม่ได้",
     cancel: "ยกเลิก",
     signInDiscord: "เข้าสู่ระบบด้วย Discord",
     discordSetupHint: "ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด “เชื่อม Discord” ก่อน",
@@ -113,6 +128,18 @@ const translations = {
     loginTitle: "Owner sign in",
     emailLabel: "Email",
     passwordLabel: "Password",
+    forgotPassword: "Forgot password?",
+    recoveryEmailRequired: "Enter the owner email to request a password reset link",
+    recoveryEmailSent: "Password reset link sent. Check your email.",
+    recoveryEmailError: "Could not send the password reset link",
+    resetPasswordTitle: "Set a new password",
+    newPasswordLabel: "New password",
+    confirmPasswordLabel: "Confirm new password",
+    passwordMismatch: "The passwords do not match",
+    saveNewPassword: "Save new password",
+    passwordResetInProgress: "Saving password...",
+    passwordResetError: "Could not change the password",
+    passwordUpdated: "Password changed. You can now sign in with the new password.",
     cancel: "Cancel",
     signInDiscord: "Continue with Discord",
     discordSetupHint: "First sign in with your owner email, then select “Connect Discord”.",
@@ -398,6 +425,64 @@ async function signIn(event) {
   }
 }
 
+async function sendPasswordRecovery() {
+  const emailInput = document.querySelector("#login-email");
+  const email = emailInput.value.trim();
+  if (!email || !emailInput.validity.valid) {
+    loginStatus.textContent = t("recoveryEmailRequired");
+    emailInput.focus();
+    return;
+  }
+
+  loginStatus.textContent = t("loginInProgress");
+  const { error } = await client.auth.resetPasswordForEmail(email, {
+    redirectTo: getOAuthRedirectUrl()
+  });
+  if (error) throw error;
+  loginStatus.textContent = t("recoveryEmailSent");
+}
+
+function showPasswordResetForm() {
+  loginForm.hidden = true;
+  passwordResetForm.hidden = false;
+  passwordResetStatus.textContent = "";
+  passwordResetForm.reset();
+  if (!loginDialog.open) loginDialog.showModal();
+}
+
+async function updatePassword(event) {
+  event.preventDefault();
+  const password = document.querySelector("#new-password").value;
+  const confirmation = document.querySelector("#confirm-password").value;
+  if (password !== confirmation) {
+    passwordResetStatus.textContent = t("passwordMismatch");
+    return;
+  }
+
+  passwordResetStatus.textContent = t("passwordResetInProgress");
+  const { error } = await client.auth.updateUser({ password });
+  if (error) {
+    passwordResetStatus.textContent = `${t("passwordResetError")}: ${error.message}`;
+    return;
+  }
+
+  clearAuthRedirectUrl();
+  passwordResetForm.reset();
+  passwordResetForm.hidden = true;
+  loginForm.hidden = false;
+  loginDialog.close();
+  if (isOwner(currentUser)) {
+    ownerStatus.textContent = t("passwordUpdated");
+  } else {
+    pageStatus.textContent = t("passwordUpdated");
+  }
+}
+
+function clearAuthRedirectUrl() {
+  const cleanUrl = new URL("./", window.location.href);
+  window.history.replaceState({}, document.title, cleanUrl);
+}
+
 function getOAuthRedirectUrl() {
   return new URL("./", window.location.href).href;
 }
@@ -475,8 +560,9 @@ function configureSupabase() {
   client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
   signInButton.hidden = false;
   discordLoginButton.hidden = false;
-  client.auth.onAuthStateChange((_event, session) => {
+  client.auth.onAuthStateChange((event, session) => {
     handleAuthSession(session);
+    if (event === "PASSWORD_RECOVERY") showPasswordResetForm();
   });
 }
 
@@ -490,7 +576,15 @@ languagePicker.addEventListener("change", (event) => {
 
 signInButton.addEventListener("click", () => {
   loginStatus.textContent = "";
+  passwordResetForm.hidden = true;
+  loginForm.hidden = false;
   loginDialog.showModal();
+});
+
+passwordRecoveryButton.addEventListener("click", () => {
+  void sendPasswordRecovery().catch((error) => {
+    loginStatus.textContent = `${t("recoveryEmailError")}: ${error.message || String(error)}`;
+  });
 });
 
 discordLoginButton.addEventListener("click", () => {
@@ -522,6 +616,12 @@ document.querySelector("#close-login").addEventListener("click", () => {
 loginForm.addEventListener("submit", (event) => {
   void signIn(event).catch((error) => {
     loginStatus.textContent = `${t("loginError")}: ${error.message || String(error)}`;
+  });
+});
+
+passwordResetForm.addEventListener("submit", (event) => {
+  void updatePassword(event).catch((error) => {
+    passwordResetStatus.textContent = `${t("passwordResetError")}: ${error.message || String(error)}`;
   });
 });
 

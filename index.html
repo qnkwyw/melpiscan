@@ -9,10 +9,10 @@
     />
     <meta name="theme-color" content="#160f20" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=3" />
+    <link rel="stylesheet" href="./styles.css?v=4" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=3" defer></script>
+    <script src="./app.js?v=4" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -92,10 +92,22 @@
         <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
         <div class="dialog-actions">
           <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
+          <button id="password-recovery-button" class="button button-secondary" type="button" data-i18n="forgotPassword">ลืมรหัสผ่าน?</button>
           <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
           <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบ</button>
         </div>
         <p class="login-hint" data-i18n="discordSetupHint">ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด “เชื่อม Discord” ก่อน</p>
+      </form>
+      <form id="password-reset-form" class="login-form" hidden>
+        <h2 data-i18n="resetPasswordTitle">ตั้งรหัสผ่านใหม่</h2>
+        <label for="new-password" data-i18n="newPasswordLabel">รหัสผ่านใหม่</label>
+        <input id="new-password" name="password" type="password" autocomplete="new-password" minlength="6" required />
+        <label for="confirm-password" data-i18n="confirmPasswordLabel">ยืนยันรหัสผ่านใหม่</label>
+        <input id="confirm-password" name="password-confirmation" type="password" autocomplete="new-password" minlength="6" required />
+        <p id="password-reset-status" class="login-status" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="save-new-password" class="button button-primary" type="submit" data-i18n="saveNewPassword">บันทึกรหัสผ่านใหม่</button>
+        </div>
       </form>
     </dialog>
 
