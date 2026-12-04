@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="MelpiScan เว็บอ่านเว็บตูนส่วนตัวจากภาพในเครื่องของคุณ"
+    />
+    <title>MelpiScan — Webtoon Reader</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="MelpiScan หน้าหลัก">
+        <img class="brand-mark" src="./melpiscan-logo.jpg" alt="" width="40" height="34" decoding="async" />
+        <span>melpiscan</span>
+      </a>
+      <div class="topbar-actions">
+        <label class="icon-button" for="episode-picker" title="เพิ่ม PNG ตอนที่รวมแล้ว">
+          <span aria-hidden="true">▣</span>
+          <span class="sr-only">เพิ่ม PNG ตอนที่รวมแล้ว</span>
+        </label>
+        <label class="icon-button" for="file-picker" title="เลือกรูปภาพ">
+          <span aria-hidden="true">＋</span>
+          <span class="sr-only">เลือกรูปภาพ</span>
+        </label>
+        <label class="icon-button" for="folder-picker" title="เลือกโฟลเดอร์ตอน">
+          <span aria-hidden="true">▤</span>
+          <span class="sr-only">เลือกโฟลเดอร์ตอน</span>
+        </label>
+      </div>
+      <input id="episode-picker" class="visually-hidden" type="file" accept="image/png,.png" multiple />
+      <input id="file-picker" class="visually-hidden" type="file" accept="image/*" multiple />
+      <input
+        id="folder-picker"
+        class="visually-hidden"
+        type="file"
+        accept="image/*"
+        multiple
+        webkitdirectory
+        directory
+      />
+    </header>
+
+    <main>
+      <section id="welcome" class="welcome">
+        <div class="welcome-art" aria-hidden="true">
+          <span class="art-panel art-panel-one"></span>
+          <span class="art-panel art-panel-two"></span>
+          <span class="art-panel art-panel-three"></span>
+        </div>
+        <p class="eyebrow">MELPISCAN WEBTOON READER</p>
+        <h1>เรื่องราวของคุณ<br /><span>อ่านในแบบของคุณ</span></h1>
+        <p class="welcome-copy">
+          เพิ่ม PNG หน้ายาวที่รวมจาก combind เข้าในคลังตอนส่วนตัว
+          หรือเลือกรูปภาพและโฟลเดอร์จากเครื่องเพื่อเริ่มอ่านทันที
+        </p>
+        <div class="welcome-actions">
+          <label class="button button-primary" for="episode-picker">เพิ่ม PNG ตอนที่รวมแล้ว</label>
+          <label class="button button-primary" for="file-picker">เลือกรูปภาพ</label>
+          <label class="button button-secondary" for="folder-picker">เลือกโฟลเดอร์ตอน</label>
+        </div>
+        <p class="hint">คลังตอนบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นอินเทอร์เน็ต</p>
+        <p id="library-status" class="library-status" role="status" aria-live="polite"></p>
+        <section id="episode-library" class="episode-library" aria-labelledby="episode-library-title" hidden>
+          <h2 id="episode-library-title">คลังตอนของฉัน</h2>
+          <div id="episode-list" class="episode-list"></div>
+        </section>
+      </section>
+
+      <section id="reader" class="reader" hidden>
+        <div class="reader-toolbar">
+          <div class="chapter-control">
+            <label for="chapter-picker">กำลังอ่าน</label>
+            <select id="chapter-picker" aria-label="เลือกตอน"></select>
+          </div>
+          <div class="reader-navigation">
+            <button id="library-button" class="button button-secondary" type="button">คลังตอน</button>
+            <button id="previous-chapter" class="button button-secondary" type="button">← ก่อนหน้า</button>
+            <button id="next-chapter" class="button button-secondary" type="button">ถัดไป →</button>
+          </div>
+        </div>
+        <div class="reading-progress" aria-label="ความคืบหน้าในการอ่าน">
+          <div id="progress-bar"></div>
+        </div>
+        <p id="reader-status" class="reader-status" role="status" aria-live="polite"></p>
+        <div id="page-list" class="page-list"></div>
+        <div id="empty-chapter" class="empty-chapter" hidden>ตอนนี้ไม่มีรูปภาพ</div>
+        <div class="bottom-navigation">
+          <button id="previous-chapter-bottom" class="button button-secondary" type="button">← ตอนก่อนหน้า</button>
+          <button id="next-chapter-bottom" class="button button-primary" type="button">ตอนถัดไป →</button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="privacy-note">
+      <span class="privacy-dot" aria-hidden="true"></span>
+      อ่านจากไฟล์ในเครื่อง · ไม่มีการอัปโหลด
+    </footer>
+  </body>
+</html>
