@@ -172,6 +172,7 @@ const translations = {
 
 let client = null;
 let currentUser = null;
+let passwordRecoveryActive = false;
 let currentLanguage = "th";
 
 function t(key, values = {}) {
@@ -506,6 +507,7 @@ async function sendPasswordRecovery() {
 }
 
 function showPasswordResetForm() {
+  passwordRecoveryActive = true;
   loginForm.hidden = true;
   passwordResetForm.hidden = false;
   passwordResetStatus.textContent = "";
@@ -523,12 +525,18 @@ async function updatePassword(event) {
   }
 
   passwordResetStatus.textContent = t("passwordResetInProgress");
+  const { data: sessionData } = await client.auth.getSession();
+  if (!sessionData?.session) {
+    passwordResetStatus.textContent = "ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่";
+    return;
+  }
   const { error } = await client.auth.updateUser({ password });
   if (error) {
     passwordResetStatus.textContent = `${t("passwordResetError")}: ${error.message}`;
     return;
   }
 
+  passwordRecoveryActive = false;
   clearAuthRedirectUrl();
   passwordResetForm.reset();
   passwordResetForm.hidden = true;
@@ -588,7 +596,7 @@ async function linkDiscordIdentity() {
 
 function handleAuthSession(session) {
   const user = session?.user || null;
-  if (user && !isOwner(user)) {
+  if (user && !isOwner(user) && !passwordRecoveryActive) {
     updateOwnerControls(null);
     pageStatus.textContent = t("discordNotLinked");
     void client.auth.signOut().then(({ error }) => {
@@ -606,6 +614,28 @@ function updateProgress() {
     ? (window.scrollY / scrollableHeight) * 100
     : 100;
   progressBar.style.width = `${Math.max(0, Math.min(progress, 100))}%`;
+}
+
+function handleUrlAuthError() {
+  const params = new URLSearchParams(window.location.search);
+  const error = params.get("error");
+  const errorCode = params.get("error_code");
+  const errorDesc = params.get("error_description");
+
+  if (!error && !errorCode) return;
+
+  let message = "";
+  if (errorCode === "identity_already_exists") {
+    message = "บัญชี Discord นี้ถูกผูกกับบัญชีผู้ใช้งานอื่นแล้ว กรุณาเข้าสู่ระบบด้วยอีเมล/รหัสผ่านเดิม หรือติดต่อผู้ดูแลระบบ";
+  } else if (error) {
+    message = `เกิดข้อผิดพลาดจากระบบยืนยันตัวตน: ${errorCode || error}${errorDesc ? " — " + errorDesc : ""}`;
+  }
+
+  if (pageStatus) pageStatus.textContent = message;
+  if (loginStatus) loginStatus.textContent = message;
+
+  const cleanUrl = new URL("./", window.location.href);
+  window.history.replaceState({}, document.title, cleanUrl);
 }
 
 function configureSupabase() {
@@ -713,6 +743,7 @@ setTheme(localStorage.getItem("melpiscan-theme") || "purple");
 setLanguage(localStorage.getItem("melpiscan-language") || "th");
 configureBookTilt();
 configureSupabase();
+handleUrlAuthError();
 
 if (client) {
   void client.auth.getSession()
