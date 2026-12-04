@@ -5,99 +5,90 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="MelpiScan เว็บอ่านเว็บตูนส่วนตัวจากภาพในเครื่องของคุณ"
+      content="MelpiScan เว็บอ่านเว็บตูน เลือกธีมสีและอ่านตอนที่เผยแพร่"
     />
+    <meta name="theme-color" content="#160f20" />
     <title>MelpiScan — Webtoon Reader</title>
     <link rel="stylesheet" href="./styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+    <script src="./supabase-config.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#" aria-label="MelpiScan หน้าหลัก">
+      <a class="brand" href="#" id="home-link" aria-label="MelpiScan หน้าหลัก">
         <img class="brand-mark" src="./melpiscan-logo.jpg" alt="" width="40" height="34" decoding="async" />
         <span>melpiscan</span>
       </a>
       <div class="topbar-actions">
-        <label class="icon-button" for="episode-picker" title="เพิ่ม PNG ตอนที่รวมแล้ว">
-          <span aria-hidden="true">▣</span>
-          <span class="sr-only">เพิ่ม PNG ตอนที่รวมแล้ว</span>
-        </label>
-        <label class="icon-button" for="file-picker" title="เลือกรูปภาพ">
-          <span aria-hidden="true">＋</span>
-          <span class="sr-only">เลือกรูปภาพ</span>
-        </label>
-        <label class="icon-button" for="folder-picker" title="เลือกโฟลเดอร์ตอน">
-          <span aria-hidden="true">▤</span>
-          <span class="sr-only">เลือกโฟลเดอร์ตอน</span>
-        </label>
+        <label class="sr-only" for="theme-picker">เปลี่ยนสีเว็บไซต์</label>
+        <select id="theme-picker" class="theme-picker" aria-label="เปลี่ยนสีเว็บไซต์">
+          <option value="purple">ม่วงเข้ม</option>
+          <option value="black">ดำ</option>
+          <option value="white">ขาว</option>
+          <option value="pink">ชมพู</option>
+          <option value="blue">น้ำเงิน</option>
+          <option value="green">เขียว</option>
+          <option value="red">แดง</option>
+          <option value="orange">ส้ม</option>
+        </select>
+        <button id="sign-in-button" class="button button-secondary auth-button" type="button" hidden>
+          เข้าสู่ระบบ
+        </button>
+        <button id="sign-out-button" class="button button-secondary auth-button" type="button" hidden>
+          ออกจากระบบ
+        </button>
       </div>
-      <input id="episode-picker" class="visually-hidden" type="file" accept="image/png,.png" multiple />
-      <input id="file-picker" class="visually-hidden" type="file" accept="image/*" multiple />
-      <input
-        id="folder-picker"
-        class="visually-hidden"
-        type="file"
-        accept="image/*"
-        multiple
-        webkitdirectory
-        directory
-      />
     </header>
 
     <main>
-      <section id="welcome" class="welcome">
-        <div class="welcome-art" aria-hidden="true">
-          <span class="art-panel art-panel-one"></span>
-          <span class="art-panel art-panel-two"></span>
-          <span class="art-panel art-panel-three"></span>
-        </div>
-        <p class="eyebrow">MELPISCAN WEBTOON READER</p>
-        <h1>เรื่องราวของคุณ<br /><span>อ่านในแบบของคุณ</span></h1>
-        <p class="welcome-copy">
-          เพิ่ม PNG หน้ายาวที่รวมจาก combind เข้าในคลังตอนส่วนตัว
-          หรือเลือกรูปภาพและโฟลเดอร์จากเครื่องเพื่อเริ่มอ่านทันที
-        </p>
-        <div class="welcome-actions">
-          <label class="button button-primary" for="episode-picker">เพิ่ม PNG ตอนที่รวมแล้ว</label>
-          <label class="button button-primary" for="file-picker">เลือกรูปภาพ</label>
-          <label class="button button-secondary" for="folder-picker">เลือกโฟลเดอร์ตอน</label>
-        </div>
-        <p class="hint">คลังตอนบันทึกไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ไม่ได้ส่งขึ้นอินเทอร์เน็ต</p>
-        <p id="library-status" class="library-status" role="status" aria-live="polite"></p>
-        <section id="episode-library" class="episode-library" aria-labelledby="episode-library-title" hidden>
-          <h2 id="episode-library-title">คลังตอนของฉัน</h2>
+      <section id="home" class="home" aria-label="รายการตอน">
+        <p id="page-status" class="page-status" role="status" aria-live="polite"></p>
+        <section id="owner-panel" class="owner-panel" aria-labelledby="upload-title" hidden>
+          <h1 id="upload-title">เผยแพร่ตอนใหม่</h1>
+          <form id="episode-upload-form" class="upload-form">
+            <label for="episode-title">ชื่อตอน</label>
+            <input id="episode-title" name="title" type="text" maxlength="160" required />
+            <label class="button button-secondary file-button" for="episode-file">เลือก PNG หน้ายาว</label>
+            <input id="episode-file" class="visually-hidden" name="episode" type="file" accept="image/png,.png" required />
+            <span id="selected-file-name" class="selected-file-name">ยังไม่ได้เลือกไฟล์</span>
+            <button id="publish-button" class="button button-primary" type="submit">เผยแพร่ตอน</button>
+          </form>
+          <p id="owner-status" class="owner-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="episode-library" class="episode-library" aria-label="ตอนที่เผยแพร่">
           <div id="episode-list" class="episode-list"></div>
         </section>
       </section>
 
       <section id="reader" class="reader" hidden>
         <div class="reader-toolbar">
-          <div class="chapter-control">
-            <label for="chapter-picker">กำลังอ่าน</label>
-            <select id="chapter-picker" aria-label="เลือกตอน"></select>
-          </div>
-          <div class="reader-navigation">
-            <button id="library-button" class="button button-secondary" type="button">คลังตอน</button>
-            <button id="previous-chapter" class="button button-secondary" type="button">← ก่อนหน้า</button>
-            <button id="next-chapter" class="button button-secondary" type="button">ถัดไป →</button>
-          </div>
+          <h1 id="reader-title" class="reader-title"></h1>
+          <button id="library-button" class="button button-secondary" type="button">หน้าหลัก</button>
         </div>
         <div class="reading-progress" aria-label="ความคืบหน้าในการอ่าน">
           <div id="progress-bar"></div>
         </div>
         <p id="reader-status" class="reader-status" role="status" aria-live="polite"></p>
         <div id="page-list" class="page-list"></div>
-        <div id="empty-chapter" class="empty-chapter" hidden>ตอนนี้ไม่มีรูปภาพ</div>
-        <div class="bottom-navigation">
-          <button id="previous-chapter-bottom" class="button button-secondary" type="button">← ตอนก่อนหน้า</button>
-          <button id="next-chapter-bottom" class="button button-primary" type="button">ตอนถัดไป →</button>
-        </div>
       </section>
     </main>
 
-    <footer class="privacy-note">
-      <span class="privacy-dot" aria-hidden="true"></span>
-      อ่านจากไฟล์ในเครื่อง · ไม่มีการอัปโหลด
-    </footer>
+    <dialog id="login-dialog" class="login-dialog" aria-labelledby="login-title">
+      <form id="login-form" class="login-form">
+        <h2 id="login-title">เข้าสู่ระบบเจ้าของ</h2>
+        <label for="login-email">อีเมล</label>
+        <input id="login-email" name="email" type="email" autocomplete="username" required />
+        <label for="login-password">รหัสผ่าน</label>
+        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+        <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button id="close-login" class="button button-secondary" type="button">ยกเลิก</button>
+          <button class="button button-primary" type="submit">เข้าสู่ระบบ</button>
+        </div>
+      </form>
+    </dialog>
+
+    <footer class="privacy-note">ตอนที่เผยแพร่จะแสดงให้ทุกคนอ่านได้</footer>
   </body>
 </html>

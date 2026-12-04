@@ -1,349 +1,343 @@
-const episodePicker = document.querySelector("#episode-picker");
-const filePicker = document.querySelector("#file-picker");
-const folderPicker = document.querySelector("#folder-picker");
-const welcome = document.querySelector("#welcome");
+const config = window.MELPISCAN_CONFIG || {};
+const home = document.querySelector("#home");
 const reader = document.querySelector("#reader");
-const episodeLibrary = document.querySelector("#episode-library");
 const episodeList = document.querySelector("#episode-list");
-const libraryStatus = document.querySelector("#library-status");
-const readerStatus = document.querySelector("#reader-status");
-const libraryButton = document.querySelector("#library-button");
-const chapterPicker = document.querySelector("#chapter-picker");
+const pageStatus = document.querySelector("#page-status");
+const ownerPanel = document.querySelector("#owner-panel");
+const uploadForm = document.querySelector("#episode-upload-form");
+const episodeFile = document.querySelector("#episode-file");
+const episodeTitle = document.querySelector("#episode-title");
+const selectedFileName = document.querySelector("#selected-file-name");
+const ownerStatus = document.querySelector("#owner-status");
+const publishButton = document.querySelector("#publish-button");
+const signInButton = document.querySelector("#sign-in-button");
+const signOutButton = document.querySelector("#sign-out-button");
+const loginDialog = document.querySelector("#login-dialog");
+const loginForm = document.querySelector("#login-form");
+const loginStatus = document.querySelector("#login-status");
+const readerTitle = document.querySelector("#reader-title");
 const pageList = document.querySelector("#page-list");
-const emptyChapter = document.querySelector("#empty-chapter");
+const readerStatus = document.querySelector("#reader-status");
 const progressBar = document.querySelector("#progress-bar");
+const themePicker = document.querySelector("#theme-picker");
+const allowedThemes = new Set(
+  Array.from(themePicker.options, (option) => option.value)
+);
 
-const state = {
-  chapters: [],
-  objectUrls: [],
-  currentChapter: 0,
-  chapterRenderId: 0,
-  library: []
-};
+let client = null;
+let currentUser = null;
 
-let databasePromise;
-const naturalSort = new Intl.Collator(undefined, {
-  numeric: true,
-  sensitivity: "base"
-});
-
-function getDatabase() {
-  if (databasePromise) return databasePromise;
-  databasePromise = new Promise((resolve, reject) => {
-    if (!window.indexedDB) {
-      reject(new Error("เบราว์เซอร์นี้ไม่รองรับคลังตอนในเครื่อง"));
-      return;
-    }
-
-    const request = window.indexedDB.open("panel-webtoon-reader", 1);
-    request.onupgradeneeded = () => {
-      if (!request.result.objectStoreNames.contains("episodes")) {
-        request.result.createObjectStore("episodes", { keyPath: "id" });
-      }
-    };
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("เปิดคลังตอนในเครื่องไม่สำเร็จ"));
-  });
-  return databasePromise;
+function setTheme(theme) {
+  const selectedTheme = allowedThemes.has(theme) ? theme : "purple";
+  document.documentElement.dataset.theme = selectedTheme;
+  themePicker.value = selectedTheme;
+  localStorage.setItem("melpiscan-theme", selectedTheme);
 }
 
-function requestResult(request) {
-  return new Promise((resolve, reject) => {
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error || new Error("อ่านข้อมูลจากคลังไม่สำเร็จ"));
-  });
+function isOwner(user) {
+  return Boolean(user?.id && config.ownerId && user.id === config.ownerId);
 }
 
-function transactionComplete(transaction) {
-  return new Promise((resolve, reject) => {
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error || new Error("บันทึกคลังตอนไม่สำเร็จ"));
-    transaction.onabort = () => reject(transaction.error || new Error("การเปลี่ยนแปลงคลังตอนถูกยกเลิก"));
-  });
+function updateOwnerControls(user) {
+  currentUser = user;
+  const owner = isOwner(user);
+  ownerPanel.hidden = !owner;
+  signInButton.hidden = owner || !client;
+  signOutButton.hidden = !owner;
 }
 
-async function getEpisodes() {
-  const database = await getDatabase();
-  const transaction = database.transaction("episodes", "readonly");
-  return requestResult(transaction.objectStore("episodes").getAll());
+function showPageError(error) {
+  pageStatus.textContent = `โหลดตอนที่เผยแพร่ไม่สำเร็จ: ${error.message || String(error)}`;
 }
 
-async function getEpisode(id) {
-  const database = await getDatabase();
-  const transaction = database.transaction("episodes", "readonly");
-  return requestResult(transaction.objectStore("episodes").get(id));
-}
-
-function isImage(file) {
-  return file.type.startsWith("image/");
-}
-
-async function isPng(file) {
-  if (file.size < 8) return false;
-  const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  return [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => signature[index] === byte);
-}
-
-function getChapterName(file) {
-  const relativePath = file.webkitRelativePath;
-  if (!relativePath) return { id: "selected-files", name: "ตอนที่เลือก" };
-
-  const folderPath = relativePath.split("/").slice(0, -1).join("/");
-  const name = folderPath.split("/").at(-1) || "ตอนที่เลือก";
-  return { id: folderPath || "selected-files", name };
-}
-
-function createChapters(files) {
-  const images = Array.from(files).filter(isImage);
-  const grouped = new Map();
-
-  for (const file of images) {
-    const { id, name } = getChapterName(file);
-    if (!grouped.has(id)) grouped.set(id, { name, pages: [] });
-    grouped.get(id).pages.push(file);
-  }
-
-  return [...grouped.values()]
-    .map(({ name, pages }) => ({
-      name,
-      pages: pages.sort((a, b) => naturalSort.compare(a.name, b.name))
-    }))
-    .sort((a, b) => naturalSort.compare(a.name, b.name));
-}
-
-function releaseObjectUrls() {
-  for (const objectUrl of state.objectUrls) URL.revokeObjectURL(objectUrl);
-  state.objectUrls = [];
-}
-
-function showLibraryError(error) {
-  libraryStatus.textContent = `คลังตอนมีปัญหา: ${error.message || String(error)}`;
+function showOwnerError(error) {
+  ownerStatus.textContent = error.message || String(error);
 }
 
 function showReaderError(error) {
   readerStatus.textContent = `เปิดตอนไม่สำเร็จ: ${error.message || String(error)}`;
 }
 
-async function renderEpisodeLibrary() {
-  const episodes = await getEpisodes();
-  state.library = episodes.sort((a, b) => naturalSort.compare(a.title, b.title));
+async function isPng(file) {
+  if (!file || file.size < 8) return false;
+  const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
+  return [137, 80, 78, 71, 13, 10, 26, 10].every(
+    (byte, index) => signature[index] === byte
+  );
+}
+
+function renderEpisodes(episodes) {
   episodeList.replaceChildren();
-  episodeLibrary.hidden = state.library.length === 0;
 
-  for (const episode of state.library) {
-    const row = document.createElement("div");
-    row.className = "episode-row";
+  for (const episode of episodes) {
+    const card = document.createElement("article");
+    card.className = "episode-card";
 
-    const name = document.createElement("span");
-    name.className = "episode-name";
-    name.textContent = episode.title;
+    const title = document.createElement("h2");
+    title.className = "episode-title";
+    title.textContent = episode.title;
 
     const actions = document.createElement("div");
     actions.className = "episode-actions";
 
     const openButton = document.createElement("button");
-    openButton.className = "episode-action";
+    openButton.className = "button button-primary";
     openButton.type = "button";
-    openButton.textContent = "อ่าน";
-    openButton.addEventListener("click", () => {
-      void openSavedEpisode(episode.id).catch(showReaderError);
-    });
+    openButton.textContent = "อ่านตอน";
+    openButton.addEventListener("click", () => openEpisode(episode));
+    actions.append(openButton);
 
-    const removeButton = document.createElement("button");
-    removeButton.className = "episode-action episode-action-danger";
-    removeButton.type = "button";
-    removeButton.textContent = "ลบ";
-    removeButton.addEventListener("click", () => {
-      void removeEpisode(episode).catch(showLibraryError);
-    });
+    if (isOwner(currentUser)) {
+      const deleteButton = document.createElement("button");
+      deleteButton.className = "button button-secondary";
+      deleteButton.type = "button";
+      deleteButton.textContent = "ลบ";
+      deleteButton.addEventListener("click", () => {
+        void deleteEpisode(episode).catch(showOwnerError);
+      });
+      actions.append(deleteButton);
+    }
 
-    actions.append(openButton, removeButton);
-    row.append(name, actions);
-    episodeList.append(row);
+    card.append(title, actions);
+    episodeList.append(card);
   }
 }
 
-async function saveEpisodeFiles(fileList) {
-  const validFiles = [];
-  const invalidFiles = [];
-  for (const file of fileList) {
-    (await isPng(file) ? validFiles : invalidFiles).push(file);
-  }
+async function loadEpisodes() {
+  if (!client) return;
 
-  if (validFiles.length === 0) {
-    libraryStatus.textContent = "เลือกไฟล์ PNG ที่สร้างจาก combind ก่อน";
-    return;
-  }
+  const { data, error } = await client
+    .from("episodes")
+    .select("id, title, storage_path, created_at")
+    .order("created_at", { ascending: false });
 
-  const database = await getDatabase();
-  const transaction = database.transaction("episodes", "readwrite");
-  const store = transaction.objectStore("episodes");
-  for (const file of validFiles) {
-    store.add({
-      id: crypto.randomUUID(),
-      title: file.name,
-      image: file,
-      addedAt: Date.now()
-    });
-  }
-  await transactionComplete(transaction);
-  await renderEpisodeLibrary();
-
-  const rejectedMessage = invalidFiles.length > 0
-    ? ` ข้ามไฟล์ที่ไม่ใช่ PNG ที่ถูกต้อง ${invalidFiles.length} ไฟล์`
-    : "";
-  libraryStatus.textContent = `เพิ่ม ${validFiles.length} ตอนในคลังแล้ว${rejectedMessage}`;
+  if (error) throw error;
+  pageStatus.textContent = "";
+  renderEpisodes(data);
 }
 
-async function removeEpisode(episode) {
-  if (!window.confirm(`ลบ "${episode.title}" ออกจากคลังตอนในเบราว์เซอร์นี้หรือไม่?`)) return;
-  const database = await getDatabase();
-  const transaction = database.transaction("episodes", "readwrite");
-  transaction.objectStore("episodes").delete(episode.id);
-  await transactionComplete(transaction);
-  await renderEpisodeLibrary();
-  libraryStatus.textContent = `ลบ "${episode.title}" ออกจากคลังแล้ว`;
-}
-
-function loadFiles(fileList) {
-  const chapters = createChapters(fileList);
-  if (chapters.length === 0) {
-    window.alert("ไม่พบไฟล์ภาพที่รองรับ กรุณาเลือกไฟล์รูปภาพอีกครั้ง");
-    return;
-  }
-
-  releaseObjectUrls();
-  state.chapters = chapters;
-  state.currentChapter = 0;
-  welcome.hidden = true;
-  reader.hidden = false;
-  renderChapterPicker();
-  void showChapter(0).catch(showReaderError);
-}
-
-async function openSavedEpisode(id) {
-  const index = state.library.findIndex((episode) => episode.id === id);
-  if (index < 0) throw new Error("ไม่พบตอนนี้ในคลัง");
-
-  state.chapters = state.library.map((episode) => ({
-    id: episode.id,
-    name: episode.title,
-    saved: true
-  }));
-  welcome.hidden = true;
-  reader.hidden = false;
-  renderChapterPicker();
-  await showChapter(index);
-}
-
-function renderChapterPicker() {
-  chapterPicker.replaceChildren();
-
-  state.chapters.forEach((chapter, index) => {
-    const option = document.createElement("option");
-    option.value = String(index);
-    const pageCount = chapter.saved ? 1 : chapter.pages.length;
-    option.textContent = `${chapter.name} · ${pageCount} หน้า`;
-    chapterPicker.append(option);
-  });
-}
-
-async function showChapter(index) {
-  if (index < 0 || index >= state.chapters.length) return;
-
-  const renderId = ++state.chapterRenderId;
-  releaseObjectUrls();
-  state.currentChapter = index;
-  chapterPicker.value = String(index);
+function openEpisode(episode) {
+  readerTitle.textContent = episode.title;
   pageList.replaceChildren();
-  progressBar.style.width = "0%";
   readerStatus.textContent = "";
+  progressBar.style.width = "0%";
 
-  const chapter = state.chapters[index];
-  let pages = chapter.pages;
-  if (chapter.saved) {
-    const episode = await getEpisode(chapter.id);
-    if (renderId !== state.chapterRenderId) return;
-    if (!episode) throw new Error("ไฟล์ตอนนี้ไม่มีอยู่ในคลังแล้ว");
-    pages = [episode.image];
-  }
-  emptyChapter.hidden = pages.length > 0;
-
-  for (const file of pages) {
-    const image = document.createElement("img");
-    const objectUrl = URL.createObjectURL(file);
-    state.objectUrls.push(objectUrl);
-    image.src = objectUrl;
-    image.alt = chapter.saved ? chapter.name : `${chapter.name} — ${file.name}`;
-    image.loading = "lazy";
-    image.addEventListener("load", updateProgress, { once: true });
-    image.addEventListener("error", () => {
-      readerStatus.textContent = `เปิดภาพ "${chapter.name}" ไม่สำเร็จ`;
-    }, { once: true });
-    pageList.append(image);
+  const { data, error } = client.storage
+    .from("episodes")
+    .getPublicUrl(episode.storage_path);
+  if (error) {
+    showReaderError(error);
+    return;
   }
 
-  document.querySelectorAll(
-    "#previous-chapter, #previous-chapter-bottom"
-  ).forEach((button) => {
-    button.disabled = index === 0;
-  });
-  document.querySelectorAll(
-    "#next-chapter, #next-chapter-bottom"
-  ).forEach((button) => {
-    button.disabled = index === state.chapters.length - 1;
-  });
+  const image = document.createElement("img");
+  image.src = data.publicUrl;
+  image.alt = episode.title;
+  image.addEventListener("error", () => {
+    readerStatus.textContent = "โหลดภาพตอนนี้ไม่สำเร็จ";
+  }, { once: true });
+  image.addEventListener("load", updateProgress, { once: true });
+  pageList.append(image);
 
+  home.hidden = true;
+  reader.hidden = false;
   window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+async function publishEpisode(event) {
+  event.preventDefault();
+  if (!client || !isOwner(currentUser)) {
+    ownerStatus.textContent = "บัญชีนี้ไม่มีสิทธิ์เผยแพร่ตอน";
+    return;
+  }
+
+  const file = episodeFile.files?.[0];
+  if (!(await isPng(file))) {
+    ownerStatus.textContent = "กรุณาเลือกไฟล์ PNG ที่ถูกต้อง";
+    return;
+  }
+
+  const title = episodeTitle.value.trim();
+  if (!title) {
+    ownerStatus.textContent = "กรุณากรอกชื่อตอน";
+    return;
+  }
+
+  publishButton.disabled = true;
+  ownerStatus.textContent = "กำลังอัปโหลดตอน...";
+  const storagePath = `${currentUser.id}/${crypto.randomUUID()}.png`;
+
+  try {
+    const { error: uploadError } = await client.storage
+      .from("episodes")
+      .upload(storagePath, file, { contentType: "image/png", upsert: false });
+    if (uploadError) throw uploadError;
+
+    const { error: insertError } = await client
+      .from("episodes")
+      .insert({ title, storage_path: storagePath });
+
+    if (insertError) {
+      const { error: cleanupError } = await client.storage
+        .from("episodes")
+        .remove([storagePath]);
+      if (cleanupError) {
+        throw new Error(
+          `บันทึกข้อมูลตอนไม่สำเร็จ (${insertError.message}) และลบไฟล์ที่อัปโหลดไว้ไม่สำเร็จ (${cleanupError.message})`
+        );
+      }
+      throw insertError;
+    }
+
+    uploadForm.reset();
+    selectedFileName.textContent = "ยังไม่ได้เลือกไฟล์";
+    await loadEpisodes();
+    ownerStatus.textContent = "เผยแพร่ตอนแล้ว";
+  } finally {
+    publishButton.disabled = false;
+  }
+}
+
+async function deleteEpisode(episode) {
+  if (!isOwner(currentUser)) {
+    throw new Error("บัญชีนี้ไม่มีสิทธิ์ลบตอน");
+  }
+  if (!window.confirm(`ลบ "${episode.title}" ออกจาก MelpiScan หรือไม่?`)) return;
+
+  const { error: rowError } = await client
+    .from("episodes")
+    .delete()
+    .eq("id", episode.id);
+  if (rowError) throw rowError;
+
+  const { error: fileError } = await client.storage
+    .from("episodes")
+    .remove([episode.storage_path]);
+
+  await loadEpisodes();
+  ownerStatus.textContent = fileError
+    ? `ตอนถูกนำออกแล้ว แต่ไฟล์บนคลาวด์ลบไม่สำเร็จ: ${fileError.message}`
+    : `ลบ "${episode.title}" แล้ว`;
+}
+
+async function signIn(event) {
+  event.preventDefault();
+  const email = document.querySelector("#login-email").value.trim();
+  const password = document.querySelector("#login-password").value;
+
+  loginStatus.textContent = "กำลังตรวจสอบบัญชี...";
+  const { data, error } = await client.auth.signInWithPassword({ email, password });
+  if (error) {
+    loginStatus.textContent = `เข้าสู่ระบบไม่สำเร็จ: ${error.message}`;
+    return;
+  }
+  if (!isOwner(data.user)) {
+    await client.auth.signOut();
+    loginStatus.textContent = "บัญชีนี้ไม่มีสิทธิ์เข้าระบบเจ้าของ";
+    return;
+  }
+
+  updateOwnerControls(data.user);
+  loginForm.reset();
+  loginStatus.textContent = "";
+  loginDialog.close();
+  try {
+    await loadEpisodes();
+  } catch (error) {
+    showPageError(error);
+  }
 }
 
 function updateProgress() {
   if (reader.hidden) return;
-
   const scrollableHeight = document.documentElement.scrollHeight - window.innerHeight;
-  const progress = scrollableHeight > 0 ? (window.scrollY / scrollableHeight) * 100 : 100;
+  const progress = scrollableHeight > 0
+    ? (window.scrollY / scrollableHeight) * 100
+    : 100;
   progressBar.style.width = `${Math.max(0, Math.min(progress, 100))}%`;
 }
 
-episodePicker.addEventListener("change", (event) => {
-  const files = Array.from(event.currentTarget.files);
-  event.currentTarget.value = "";
-  void saveEpisodeFiles(files).catch(showLibraryError);
+function configureSupabase() {
+  const configured = Boolean(
+    config.supabaseUrl &&
+    config.supabaseAnonKey &&
+    config.ownerId
+  );
+  if (!configured) return;
+  if (!window.supabase?.createClient) {
+    pageStatus.textContent = "เชื่อมต่อระบบคลังตอนไม่สำเร็จ กรุณาลองใหม่ภายหลัง";
+    return;
+  }
+
+  client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
+  signInButton.hidden = false;
+  client.auth.onAuthStateChange((_event, session) => {
+    updateOwnerControls(session?.user || null);
+  });
+}
+
+themePicker.addEventListener("change", (event) => {
+  setTheme(event.currentTarget.value);
 });
 
-filePicker.addEventListener("change", (event) => {
-  loadFiles(event.currentTarget.files);
-  event.currentTarget.value = "";
+signInButton.addEventListener("click", () => {
+  loginStatus.textContent = "";
+  loginDialog.showModal();
 });
 
-folderPicker.addEventListener("change", (event) => {
-  loadFiles(event.currentTarget.files);
-  event.currentTarget.value = "";
+signOutButton.addEventListener("click", async () => {
+  try {
+    const { error } = await client.auth.signOut();
+    if (error) throw error;
+    updateOwnerControls(null);
+  } catch (error) {
+    ownerStatus.textContent = `ออกจากระบบไม่สำเร็จ: ${error.message || String(error)}`;
+  }
 });
 
-chapterPicker.addEventListener("change", (event) => {
-  void showChapter(Number(event.currentTarget.value)).catch(showReaderError);
+document.querySelector("#close-login").addEventListener("click", () => {
+  loginDialog.close();
 });
 
-libraryButton.addEventListener("click", () => {
-  releaseObjectUrls();
+loginForm.addEventListener("submit", (event) => {
+  void signIn(event).catch((error) => {
+    loginStatus.textContent = `เข้าสู่ระบบไม่สำเร็จ: ${error.message || String(error)}`;
+  });
+});
+
+episodeFile.addEventListener("change", () => {
+  const file = episodeFile.files?.[0];
+  selectedFileName.textContent = file?.name || "ยังไม่ได้เลือกไฟล์";
+  if (file && !episodeTitle.value.trim()) {
+    episodeTitle.value = file.name.replace(/\.png$/i, "");
+  }
+});
+
+uploadForm.addEventListener("submit", (event) => {
+  void publishEpisode(event).catch(showOwnerError);
+});
+
+function showHome() {
   reader.hidden = true;
-  welcome.hidden = false;
-});
+  home.hidden = false;
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
 
-document.querySelectorAll("#previous-chapter, #previous-chapter-bottom").forEach((button) => {
-  button.addEventListener("click", () => {
-    void showChapter(state.currentChapter - 1).catch(showReaderError);
-  });
-});
+document.querySelector("#library-button").addEventListener("click", showHome);
+document.querySelector("#home-link").addEventListener("click", showHome);
 
-document.querySelectorAll("#next-chapter, #next-chapter-bottom").forEach((button) => {
-  button.addEventListener("click", () => {
-    void showChapter(state.currentChapter + 1).catch(showReaderError);
-  });
-});
+setTheme(localStorage.getItem("melpiscan-theme") || "purple");
+configureSupabase();
 
-void renderEpisodeLibrary().catch(showLibraryError);
+if (client) {
+  void client.auth.getSession()
+    .then(({ data, error }) => {
+      if (error) throw error;
+      updateOwnerControls(data.session?.user || null);
+      return loadEpisodes();
+    })
+    .catch(showPageError);
+}
+
 window.addEventListener("scroll", updateProgress, { passive: true });
 window.addEventListener("resize", updateProgress);
-window.addEventListener("beforeunload", releaseObjectUrls);
