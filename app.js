@@ -616,6 +616,12 @@ function updateProgress() {
   progressBar.style.width = `${Math.max(0, Math.min(progress, 100))}%`;
 }
 
+function isRecoveryFlow() {
+  const hashParams = new URLSearchParams(window.location.hash.slice(1));
+  const searchParams = new URLSearchParams(window.location.search);
+  return hashParams.get("type") === "recovery" || searchParams.get("type") === "recovery";
+}
+
 function handleUrlAuthError() {
   const params = new URLSearchParams(window.location.search);
   const error = params.get("error");
@@ -743,6 +749,7 @@ setTheme(localStorage.getItem("melpiscan-theme") || "purple");
 setLanguage(localStorage.getItem("melpiscan-language") || "th");
 configureBookTilt();
 configureSupabase();
+if (isRecoveryFlow()) passwordRecoveryActive = true;
 handleUrlAuthError();
 
 if (client) {
