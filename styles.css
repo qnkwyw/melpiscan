@@ -169,7 +169,8 @@ select {
   gap: 9px;
 }
 
-.theme-picker {
+.theme-picker,
+.language-picker {
   min-height: 38px;
   max-width: 145px;
   padding: 0 30px 0 12px;
@@ -181,7 +182,8 @@ select {
   font-size: 0.82rem;
 }
 
-.theme-picker option {
+.theme-picker option,
+.language-picker option {
   background: var(--surface);
   color: var(--text);
 }
@@ -468,9 +470,27 @@ main {
 
 .dialog-actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: 8px;
   margin-top: 10px;
+}
+
+.discord-button {
+  margin-right: auto;
+  background: #5865f2;
+  color: #fff;
+}
+
+.discord-button:hover {
+  background: #4752c4;
+}
+
+.login-hint {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.5;
 }
 
 .visually-hidden,
@@ -495,15 +515,18 @@ main {
 
 @media (max-width: 560px) {
   .topbar {
+    flex-wrap: wrap;
     padding: 0 12px;
   }
 
   .topbar-actions {
+    flex-wrap: wrap;
     gap: 6px;
   }
 
-  .theme-picker {
-    max-width: 112px;
+  .theme-picker,
+  .language-picker {
+    max-width: 100px;
     padding-left: 9px;
     font-size: 0.75rem;
   }

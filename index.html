@@ -9,54 +9,62 @@
     />
     <meta name="theme-color" content="#160f20" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=2" />
+    <link rel="stylesheet" href="./styles.css?v=3" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=2" defer></script>
+    <script src="./app.js?v=3" defer></script>
   </head>
   <body>
     <header class="topbar">
-      <a class="brand" href="#" id="home-link" aria-label="MelpiScan หน้าหลัก">
+      <a class="brand" href="#" id="home-link" aria-label="MelpiScan หน้าหลัก" data-i18n-aria-label="brandLabel">
         <img class="brand-mark" src="./melpiscan-logo.jpg" alt="" width="40" height="34" decoding="async" />
         <span>melpiscan</span>
       </a>
       <div class="topbar-actions">
-        <label class="sr-only" for="theme-picker">เปลี่ยนสีเว็บไซต์</label>
-        <select id="theme-picker" class="theme-picker" aria-label="เปลี่ยนสีเว็บไซต์">
-          <option value="purple">ม่วงเข้ม</option>
-          <option value="black">ดำ</option>
-          <option value="white">ขาว</option>
-          <option value="pink">ชมพู</option>
-          <option value="blue">น้ำเงิน</option>
-          <option value="green">เขียว</option>
-          <option value="red">แดง</option>
-          <option value="orange">ส้ม</option>
+        <label class="sr-only" for="theme-picker" data-i18n="themeLabel">เปลี่ยนสี</label>
+        <select id="theme-picker" class="theme-picker" aria-label="เปลี่ยนสี" data-i18n-aria-label="themeLabel">
+          <option value="purple" data-i18n="themePurple">ม่วงเข้ม</option>
+          <option value="black" data-i18n="themeBlack">ดำ</option>
+          <option value="white" data-i18n="themeWhite">ขาว</option>
+          <option value="pink" data-i18n="themePink">ชมพู</option>
+          <option value="blue" data-i18n="themeBlue">น้ำเงิน</option>
+          <option value="green" data-i18n="themeGreen">เขียว</option>
+          <option value="red" data-i18n="themeRed">แดง</option>
+          <option value="orange" data-i18n="themeOrange">ส้ม</option>
         </select>
-        <button id="sign-in-button" class="button button-secondary auth-button" type="button" hidden>
+        <label class="sr-only" for="language-picker" data-i18n="languageLabel">เปลี่ยนภาษา</label>
+        <select id="language-picker" class="language-picker" aria-label="เปลี่ยนภาษา" data-i18n-aria-label="languageLabel">
+          <option value="th">ไทย</option>
+          <option value="en">English</option>
+        </select>
+        <button id="link-discord-button" class="button button-secondary auth-button" type="button" hidden data-i18n="connectDiscord">
+          เชื่อม Discord
+        </button>
+        <button id="sign-in-button" class="button button-secondary auth-button" type="button" hidden data-i18n="signIn">
           เข้าสู่ระบบ
         </button>
-        <button id="sign-out-button" class="button button-secondary auth-button" type="button" hidden>
+        <button id="sign-out-button" class="button button-secondary auth-button" type="button" hidden data-i18n="signOut">
           ออกจากระบบ
         </button>
       </div>
     </header>
 
     <main>
-      <section id="home" class="home" aria-label="รายการตอน">
+      <section id="home" class="home" aria-label="รายการตอน" data-i18n-aria-label="homeLabel">
         <p id="page-status" class="page-status" role="status" aria-live="polite"></p>
         <section id="owner-panel" class="owner-panel" aria-labelledby="upload-title" hidden>
-          <h1 id="upload-title">เผยแพร่ตอนใหม่</h1>
+          <h1 id="upload-title" data-i18n="uploadTitle">เผยแพร่ตอนใหม่</h1>
           <form id="episode-upload-form" class="upload-form">
-            <label for="episode-title">ชื่อตอน</label>
+            <label for="episode-title" data-i18n="episodeTitleLabel">ชื่อตอน</label>
             <input id="episode-title" name="title" type="text" maxlength="160" required />
-            <label class="button button-secondary file-button" for="episode-file">เลือก PNG หน้ายาว</label>
+            <label class="button button-secondary file-button" for="episode-file" data-i18n="choosePng">เลือก PNG หน้ายาว</label>
             <input id="episode-file" class="visually-hidden" name="episode" type="file" accept="image/png,.png" required />
-            <span id="selected-file-name" class="selected-file-name">ยังไม่ได้เลือกไฟล์</span>
-            <button id="publish-button" class="button button-primary" type="submit">เผยแพร่ตอน</button>
+            <span id="selected-file-name" class="selected-file-name" data-i18n="noFile">ยังไม่ได้เลือกไฟล์</span>
+            <button id="publish-button" class="button button-primary" type="submit" data-i18n="publishEpisode">เผยแพร่ตอน</button>
           </form>
           <p id="owner-status" class="owner-status" role="status" aria-live="polite"></p>
         </section>
-        <section id="episode-library" class="episode-library" aria-label="ตอนที่เผยแพร่">
+        <section id="episode-library" class="episode-library" aria-label="ตอนที่เผยแพร่" data-i18n-aria-label="episodeLibraryLabel">
           <div id="episode-list" class="episode-list"></div>
         </section>
       </section>
@@ -64,7 +72,7 @@
       <section id="reader" class="reader" hidden>
         <div class="reader-toolbar">
           <h1 id="reader-title" class="reader-title"></h1>
-          <button id="library-button" class="button button-secondary" type="button">หน้าหลัก</button>
+          <button id="library-button" class="button button-secondary" type="button" data-i18n="homeButton">หน้าหลัก</button>
         </div>
         <div class="reading-progress" aria-label="ความคืบหน้าในการอ่าน">
           <div id="progress-bar"></div>
@@ -76,19 +84,21 @@
 
     <dialog id="login-dialog" class="login-dialog" aria-labelledby="login-title">
       <form id="login-form" class="login-form">
-        <h2 id="login-title">เข้าสู่ระบบเจ้าของ</h2>
-        <label for="login-email">อีเมล</label>
+        <h2 id="login-title" data-i18n="loginTitle">เข้าสู่ระบบเจ้าของ</h2>
+        <label for="login-email" data-i18n="emailLabel">อีเมล</label>
         <input id="login-email" name="email" type="email" autocomplete="username" required />
-        <label for="login-password">รหัสผ่าน</label>
+        <label for="login-password" data-i18n="passwordLabel">รหัสผ่าน</label>
         <input id="login-password" name="password" type="password" autocomplete="current-password" required />
         <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
         <div class="dialog-actions">
-          <button id="close-login" class="button button-secondary" type="button">ยกเลิก</button>
-          <button class="button button-primary" type="submit">เข้าสู่ระบบ</button>
+          <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
+          <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
+          <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบ</button>
         </div>
+        <p class="login-hint" data-i18n="discordSetupHint">ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด “เชื่อม Discord” ก่อน</p>
       </form>
     </dialog>
 
-    <footer class="privacy-note">ตอนที่เผยแพร่จะแสดงให้ทุกคนอ่านได้</footer>
+    <footer class="privacy-note" data-i18n="privacyNote">ตอนที่เผยแพร่จะแสดงให้ทุกคนอ่านได้</footer>
   </body>
 </html>

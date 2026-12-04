@@ -15,17 +15,160 @@ const signOutButton = document.querySelector("#sign-out-button");
 const loginDialog = document.querySelector("#login-dialog");
 const loginForm = document.querySelector("#login-form");
 const loginStatus = document.querySelector("#login-status");
+const discordLoginButton = document.querySelector("#discord-login-button");
+const linkDiscordButton = document.querySelector("#link-discord-button");
 const readerTitle = document.querySelector("#reader-title");
 const pageList = document.querySelector("#page-list");
 const readerStatus = document.querySelector("#reader-status");
 const progressBar = document.querySelector("#progress-bar");
 const themePicker = document.querySelector("#theme-picker");
+const languagePicker = document.querySelector("#language-picker");
 const allowedThemes = new Set(
   Array.from(themePicker.options, (option) => option.value)
 );
 
+const translations = {
+  th: {
+    pageTitle: "MelpiScan — เว็บอ่านเว็บตูน",
+    brandLabel: "MelpiScan หน้าหลัก",
+    themeLabel: "เปลี่ยนสี",
+    themePurple: "ม่วงเข้ม",
+    themeBlack: "ดำ",
+    themeWhite: "ขาว",
+    themePink: "ชมพู",
+    themeBlue: "น้ำเงิน",
+    themeGreen: "เขียว",
+    themeRed: "แดง",
+    themeOrange: "ส้ม",
+    languageLabel: "เปลี่ยนภาษา",
+    homeLabel: "รายการตอน",
+    episodeLibraryLabel: "ตอนที่เผยแพร่",
+    signIn: "เข้าสู่ระบบ",
+    signOut: "ออกจากระบบ",
+    connectDiscord: "เชื่อม Discord",
+    uploadTitle: "เผยแพร่ตอนใหม่",
+    episodeTitleLabel: "ชื่อตอน",
+    choosePng: "เลือก PNG หน้ายาว",
+    noFile: "ยังไม่ได้เลือกไฟล์",
+    publishEpisode: "เผยแพร่ตอน",
+    readEpisode: "อ่านตอน",
+    delete: "ลบ",
+    homeButton: "หน้าหลัก",
+    loginTitle: "เข้าสู่ระบบเจ้าของ",
+    emailLabel: "อีเมล",
+    passwordLabel: "รหัสผ่าน",
+    cancel: "ยกเลิก",
+    signInDiscord: "เข้าสู่ระบบด้วย Discord",
+    discordSetupHint: "ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด “เชื่อม Discord” ก่อน",
+    privacyNote: "ตอนที่เผยแพร่จะแสดงให้ทุกคนอ่านได้",
+    loadEpisodesError: "โหลดตอนที่เผยแพร่ไม่สำเร็จ",
+    connectionError: "เชื่อมต่อระบบคลังตอนไม่สำเร็จ กรุณาลองใหม่ภายหลัง",
+    readerError: "เปิดตอนไม่สำเร็จ",
+    imageError: "โหลดภาพตอนนี้ไม่สำเร็จ",
+    ownerOnly: "บัญชีนี้ไม่มีสิทธิ์จัดการตอน",
+    invalidPng: "กรุณาเลือกไฟล์ PNG ที่ถูกต้อง",
+    titleRequired: "กรุณากรอกชื่อตอน",
+    uploading: "กำลังอัปโหลดตอน...",
+    publishSuccess: "เผยแพร่ตอนแล้ว",
+    deleteConfirm: "ลบ “{title}” ออกจาก MelpiScan หรือไม่?",
+    deleteSuccess: "ลบ “{title}” แล้ว",
+    deleteCleanupError: "นำตอนออกแล้ว แต่ลบไฟล์บนคลาวด์ไม่สำเร็จ",
+    loginInProgress: "กำลังตรวจสอบบัญชี...",
+    loginError: "เข้าสู่ระบบไม่สำเร็จ",
+    unauthorizedLogin: "บัญชีนี้ไม่ได้รับสิทธิ์เจ้าของ",
+    discordRedirect: "กำลังเชื่อมต่อ Discord...",
+    discordLinkRequired: "เข้าสู่ระบบด้วยบัญชีเจ้าของก่อน แล้วเชื่อม Discord",
+    discordNotLinked: "Discord นี้ยังไม่เชื่อมกับบัญชีเจ้าของ",
+    discordLinkSuccess: "เชื่อม Discord แล้ว",
+    discordProviderError: "เข้าสู่ระบบด้วย Discord ไม่สำเร็จ",
+    logoutError: "ออกจากระบบไม่สำเร็จ",
+    cloudCleanupError: "ไฟล์บนคลาวด์ลบไม่สำเร็จ"
+  },
+  en: {
+    pageTitle: "MelpiScan — Webtoon Reader",
+    brandLabel: "MelpiScan home",
+    themeLabel: "Color theme",
+    themePurple: "Dark purple",
+    themeBlack: "Black",
+    themeWhite: "White",
+    themePink: "Pink",
+    themeBlue: "Blue",
+    themeGreen: "Green",
+    themeRed: "Red",
+    themeOrange: "Orange",
+    languageLabel: "Language",
+    homeLabel: "Episodes",
+    episodeLibraryLabel: "Published episodes",
+    signIn: "Sign in",
+    signOut: "Sign out",
+    connectDiscord: "Connect Discord",
+    uploadTitle: "Publish a new episode",
+    episodeTitleLabel: "Episode title",
+    choosePng: "Choose tall PNG",
+    noFile: "No file selected",
+    publishEpisode: "Publish episode",
+    readEpisode: "Read episode",
+    delete: "Delete",
+    homeButton: "Home",
+    loginTitle: "Owner sign in",
+    emailLabel: "Email",
+    passwordLabel: "Password",
+    cancel: "Cancel",
+    signInDiscord: "Continue with Discord",
+    discordSetupHint: "First sign in with your owner email, then select “Connect Discord”.",
+    privacyNote: "Published episodes are public for everyone to read",
+    loadEpisodesError: "Could not load published episodes",
+    connectionError: "Could not connect to episode storage. Please try again later.",
+    readerError: "Could not open this episode",
+    imageError: "Could not load this episode image",
+    ownerOnly: "This account cannot manage episodes",
+    invalidPng: "Choose a valid PNG file",
+    titleRequired: "Enter an episode title",
+    uploading: "Uploading episode...",
+    publishSuccess: "Episode published",
+    deleteConfirm: "Delete “{title}” from MelpiScan?",
+    deleteSuccess: "Deleted “{title}”",
+    deleteCleanupError: "Episode removed, but cloud file cleanup failed",
+    loginInProgress: "Checking account...",
+    loginError: "Sign-in failed",
+    unauthorizedLogin: "This account is not the site owner",
+    discordRedirect: "Connecting to Discord...",
+    discordLinkRequired: "Sign in as the owner first, then connect Discord",
+    discordNotLinked: "This Discord account is not linked to the owner",
+    discordLinkSuccess: "Discord connected",
+    discordProviderError: "Discord sign-in failed",
+    logoutError: "Sign-out failed",
+    cloudCleanupError: "Cloud file deletion failed"
+  }
+};
+
 let client = null;
 let currentUser = null;
+let currentLanguage = "th";
+
+function t(key, values = {}) {
+  let text = translations[currentLanguage][key] || translations.th[key] || key;
+  for (const [name, value] of Object.entries(values)) {
+    text = text.replaceAll(`{${name}}`, value);
+  }
+  return text;
+}
+
+function setLanguage(language) {
+  currentLanguage = Object.hasOwn(translations, language) ? language : "th";
+  document.documentElement.lang = currentLanguage;
+  document.title = t("pageTitle");
+  languagePicker.value = currentLanguage;
+
+  document.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
+    element.setAttribute("aria-label", t(element.dataset.i18nAriaLabel));
+  });
+  if (!episodeFile.files?.length) selectedFileName.textContent = t("noFile");
+  localStorage.setItem("melpiscan-language", currentLanguage);
+}
 
 function setTheme(theme) {
   const selectedTheme = allowedThemes.has(theme) ? theme : "purple";
@@ -38,16 +181,21 @@ function isOwner(user) {
   return Boolean(user?.id && config.ownerId && user.id === config.ownerId);
 }
 
+function hasDiscordIdentity(user) {
+  return Boolean(user?.identities?.some((identity) => identity.provider === "discord"));
+}
+
 function updateOwnerControls(user) {
   currentUser = user;
   const owner = isOwner(user);
   ownerPanel.hidden = !owner;
   signInButton.hidden = owner || !client;
   signOutButton.hidden = !owner;
+  linkDiscordButton.hidden = !owner || hasDiscordIdentity(user);
 }
 
 function showPageError(error) {
-  pageStatus.textContent = `โหลดตอนที่เผยแพร่ไม่สำเร็จ: ${error.message || String(error)}`;
+  pageStatus.textContent = `${t("loadEpisodesError")}: ${error.message || String(error)}`;
 }
 
 function showOwnerError(error) {
@@ -55,7 +203,7 @@ function showOwnerError(error) {
 }
 
 function showReaderError(error) {
-  readerStatus.textContent = `เปิดตอนไม่สำเร็จ: ${error.message || String(error)}`;
+  readerStatus.textContent = `${t("readerError")}: ${error.message || String(error)}`;
 }
 
 async function isPng(file) {
@@ -83,7 +231,8 @@ function renderEpisodes(episodes) {
     const openButton = document.createElement("button");
     openButton.className = "button button-primary";
     openButton.type = "button";
-    openButton.textContent = "อ่านตอน";
+    openButton.dataset.i18n = "readEpisode";
+    openButton.textContent = t("readEpisode");
     openButton.addEventListener("click", () => openEpisode(episode));
     actions.append(openButton);
 
@@ -91,7 +240,8 @@ function renderEpisodes(episodes) {
       const deleteButton = document.createElement("button");
       deleteButton.className = "button button-secondary";
       deleteButton.type = "button";
-      deleteButton.textContent = "ลบ";
+      deleteButton.dataset.i18n = "delete";
+      deleteButton.textContent = t("delete");
       deleteButton.addEventListener("click", () => {
         void deleteEpisode(episode).catch(showOwnerError);
       });
@@ -134,7 +284,7 @@ function openEpisode(episode) {
   image.src = data.publicUrl;
   image.alt = episode.title;
   image.addEventListener("error", () => {
-    readerStatus.textContent = "โหลดภาพตอนนี้ไม่สำเร็จ";
+    readerStatus.textContent = t("imageError");
   }, { once: true });
   image.addEventListener("load", updateProgress, { once: true });
   pageList.append(image);
@@ -147,24 +297,24 @@ function openEpisode(episode) {
 async function publishEpisode(event) {
   event.preventDefault();
   if (!client || !isOwner(currentUser)) {
-    ownerStatus.textContent = "บัญชีนี้ไม่มีสิทธิ์เผยแพร่ตอน";
+    ownerStatus.textContent = t("ownerOnly");
     return;
   }
 
   const file = episodeFile.files?.[0];
   if (!(await isPng(file))) {
-    ownerStatus.textContent = "กรุณาเลือกไฟล์ PNG ที่ถูกต้อง";
+    ownerStatus.textContent = t("invalidPng");
     return;
   }
 
   const title = episodeTitle.value.trim();
   if (!title) {
-    ownerStatus.textContent = "กรุณากรอกชื่อตอน";
+    ownerStatus.textContent = t("titleRequired");
     return;
   }
 
   publishButton.disabled = true;
-  ownerStatus.textContent = "กำลังอัปโหลดตอน...";
+  ownerStatus.textContent = t("uploading");
   const storagePath = `${currentUser.id}/${crypto.randomUUID()}.png`;
 
   try {
@@ -190,9 +340,9 @@ async function publishEpisode(event) {
     }
 
     uploadForm.reset();
-    selectedFileName.textContent = "ยังไม่ได้เลือกไฟล์";
+    selectedFileName.textContent = t("noFile");
     await loadEpisodes();
-    ownerStatus.textContent = "เผยแพร่ตอนแล้ว";
+    ownerStatus.textContent = t("publishSuccess");
   } finally {
     publishButton.disabled = false;
   }
@@ -200,9 +350,9 @@ async function publishEpisode(event) {
 
 async function deleteEpisode(episode) {
   if (!isOwner(currentUser)) {
-    throw new Error("บัญชีนี้ไม่มีสิทธิ์ลบตอน");
+    throw new Error(t("ownerOnly"));
   }
-  if (!window.confirm(`ลบ "${episode.title}" ออกจาก MelpiScan หรือไม่?`)) return;
+  if (!window.confirm(t("deleteConfirm", { title: episode.title }))) return;
 
   const { error: rowError } = await client
     .from("episodes")
@@ -216,8 +366,8 @@ async function deleteEpisode(episode) {
 
   await loadEpisodes();
   ownerStatus.textContent = fileError
-    ? `ตอนถูกนำออกแล้ว แต่ไฟล์บนคลาวด์ลบไม่สำเร็จ: ${fileError.message}`
-    : `ลบ "${episode.title}" แล้ว`;
+    ? `${t("deleteCleanupError")}: ${fileError.message}`
+    : t("deleteSuccess", { title: episode.title });
 }
 
 async function signIn(event) {
@@ -225,15 +375,15 @@ async function signIn(event) {
   const email = document.querySelector("#login-email").value.trim();
   const password = document.querySelector("#login-password").value;
 
-  loginStatus.textContent = "กำลังตรวจสอบบัญชี...";
+  loginStatus.textContent = t("loginInProgress");
   const { data, error } = await client.auth.signInWithPassword({ email, password });
   if (error) {
-    loginStatus.textContent = `เข้าสู่ระบบไม่สำเร็จ: ${error.message}`;
+    loginStatus.textContent = `${t("loginError")}: ${error.message}`;
     return;
   }
   if (!isOwner(data.user)) {
     await client.auth.signOut();
-    loginStatus.textContent = "บัญชีนี้ไม่มีสิทธิ์เข้าระบบเจ้าของ";
+    loginStatus.textContent = t("unauthorizedLogin");
     return;
   }
 
@@ -246,6 +396,59 @@ async function signIn(event) {
   } catch (error) {
     showPageError(error);
   }
+}
+
+function getOAuthRedirectUrl() {
+  return new URL("./", window.location.href).href;
+}
+
+async function signInWithDiscord() {
+  loginStatus.textContent = t("discordRedirect");
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: "discord",
+    options: {
+      redirectTo: getOAuthRedirectUrl(),
+      skipBrowserRedirect: true
+    }
+  });
+  if (error) throw error;
+  if (!data.url) throw new Error("Supabase did not return a Discord authorization URL");
+  window.location.assign(data.url);
+}
+
+async function linkDiscordIdentity() {
+  if (!isOwner(currentUser)) {
+    throw new Error(t("discordLinkRequired"));
+  }
+  if (hasDiscordIdentity(currentUser)) {
+    linkDiscordButton.hidden = true;
+    return;
+  }
+
+  ownerStatus.textContent = t("discordRedirect");
+  const { data, error } = await client.auth.linkIdentity({
+    provider: "discord",
+    options: {
+      redirectTo: getOAuthRedirectUrl(),
+      skipBrowserRedirect: true
+    }
+  });
+  if (error) throw error;
+  if (!data.url) throw new Error("Supabase did not return a Discord authorization URL");
+  window.location.assign(data.url);
+}
+
+function handleAuthSession(session) {
+  const user = session?.user || null;
+  if (user && !isOwner(user)) {
+    updateOwnerControls(null);
+    pageStatus.textContent = t("discordNotLinked");
+    void client.auth.signOut().then(({ error }) => {
+      if (error) showPageError(error);
+    }).catch(showPageError);
+    return;
+  }
+  updateOwnerControls(user);
 }
 
 function updateProgress() {
@@ -265,14 +468,15 @@ function configureSupabase() {
   );
   if (!configured) return;
   if (!window.supabase?.createClient) {
-    pageStatus.textContent = "เชื่อมต่อระบบคลังตอนไม่สำเร็จ กรุณาลองใหม่ภายหลัง";
+    pageStatus.textContent = t("connectionError");
     return;
   }
 
   client = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey);
   signInButton.hidden = false;
+  discordLoginButton.hidden = false;
   client.auth.onAuthStateChange((_event, session) => {
-    updateOwnerControls(session?.user || null);
+    handleAuthSession(session);
   });
 }
 
@@ -280,9 +484,25 @@ themePicker.addEventListener("change", (event) => {
   setTheme(event.currentTarget.value);
 });
 
+languagePicker.addEventListener("change", (event) => {
+  setLanguage(event.currentTarget.value);
+});
+
 signInButton.addEventListener("click", () => {
   loginStatus.textContent = "";
   loginDialog.showModal();
+});
+
+discordLoginButton.addEventListener("click", () => {
+  void signInWithDiscord().catch((error) => {
+    loginStatus.textContent = `${t("discordProviderError")}: ${error.message || String(error)}`;
+  });
+});
+
+linkDiscordButton.addEventListener("click", () => {
+  void linkDiscordIdentity().catch((error) => {
+    ownerStatus.textContent = `${t("discordProviderError")}: ${error.message || String(error)}`;
+  });
 });
 
 signOutButton.addEventListener("click", async () => {
@@ -291,7 +511,7 @@ signOutButton.addEventListener("click", async () => {
     if (error) throw error;
     updateOwnerControls(null);
   } catch (error) {
-    ownerStatus.textContent = `ออกจากระบบไม่สำเร็จ: ${error.message || String(error)}`;
+    ownerStatus.textContent = `${t("logoutError")}: ${error.message || String(error)}`;
   }
 });
 
@@ -301,13 +521,13 @@ document.querySelector("#close-login").addEventListener("click", () => {
 
 loginForm.addEventListener("submit", (event) => {
   void signIn(event).catch((error) => {
-    loginStatus.textContent = `เข้าสู่ระบบไม่สำเร็จ: ${error.message || String(error)}`;
+    loginStatus.textContent = `${t("loginError")}: ${error.message || String(error)}`;
   });
 });
 
 episodeFile.addEventListener("change", () => {
   const file = episodeFile.files?.[0];
-  selectedFileName.textContent = file?.name || "ยังไม่ได้เลือกไฟล์";
+  selectedFileName.textContent = file?.name || t("noFile");
   if (file && !episodeTitle.value.trim()) {
     episodeTitle.value = file.name.replace(/\.png$/i, "");
   }
@@ -327,13 +547,14 @@ document.querySelector("#library-button").addEventListener("click", showHome);
 document.querySelector("#home-link").addEventListener("click", showHome);
 
 setTheme(localStorage.getItem("melpiscan-theme") || "purple");
+setLanguage(localStorage.getItem("melpiscan-language") || "th");
 configureSupabase();
 
 if (client) {
   void client.auth.getSession()
     .then(({ data, error }) => {
       if (error) throw error;
-      updateOwnerControls(data.session?.user || null);
+      handleAuthSession(data.session);
       return loadEpisodes();
     })
     .catch(showPageError);
