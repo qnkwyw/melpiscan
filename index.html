@@ -10,10 +10,10 @@
     <meta name="theme-color" content="#160f20" />
     <meta name="google-site-verification" content="t4Uyt_T5yqA2razSb6I15qRHIdiJWAMpz9JIvOEFSak" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=8" />
+    <link rel="stylesheet" href="./styles.css?v=17" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=12" defer></script>
+    <script src="./app.js?v=23" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -38,6 +38,7 @@
           <option value="th">ไทย</option>
           <option value="en">English</option>
         </select>
+        <button id="nickname-display" class="nickname-display" type="button" hidden></button>
         <button id="link-discord-button" class="button button-secondary auth-button" type="button" hidden data-i18n="connectDiscord">
           เชื่อม Discord
         </button>
@@ -107,18 +108,21 @@
         <h2 id="login-title" data-i18n="loginTitle">เข้าสู่ระบบเจ้าของ</h2>
         <label for="login-email" data-i18n="emailLabel">อีเมล</label>
         <input id="login-email" name="email" type="email" autocomplete="username" required />
-    <label for="login-password" data-i18n="passwordLabel">รหัสผ่าน</label>
+<label for="login-password" data-i18n="passwordLabel">รหัสผ่าน</label>
     <input id="login-password" name="password" type="password" autocomplete="current-password" required />
-    <button id="password-recovery-button" class="button button-link" type="button" data-i18n="forgotPassword">ลืมรหัสผ่าน?</button>
+    <div class="dialog-actions dialog-actions-row">
+      <p class="login-hint forgot-password-link" style="font-size: 0.78rem; color: var(--muted); margin-right: 8px;">
+        <a href="#" id="forgot-password-link" data-i18n="forgotPassword">ลืมรหัสผ่าน?</a>
+      </p>
+      <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบด้วยอีเมล</button>
+    </div>
     <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
-      <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบด้วยอีเมล</button>
       <button id="google-login-button" class="button google-button" type="button" data-i18n="signInGoogle">เข้าสู่ระบบด้วย Google</button>
-    </div>
-    <div class="dialog-actions">
       <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
-      <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
     </div>
+    <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
+</div>
     <p class="login-hint" data-i18n="discordSetupHint">ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด "เชื่อม Discord" ก่อน</p>
       </form>
       <form id="password-reset-form" class="login-form" hidden>
@@ -133,6 +137,17 @@
         </div>
       </form>
     </dialog>
+
+<dialog id="nickname-modal" class="nickname-modal" aria-labelledby="nickname-title">
+  <form id="nickname-form" class="nickname-form">
+    <h2 id="nickname-title" data-i18n="nicknamePrompt"></h2>
+    <input id="nickname-input" type="text" maxlength="24" placeholder="" autocomplete="off" />
+    <div class="dialog-actions">
+      <button id="nickname-cancel" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
+      <button id="nickname-save" class="button button-primary" type="submit" data-i18n="setNickname">ตั้งชื่อเล่น</button>
+    </div>
+  </form>
+</dialog>
 
     <footer class="privacy-note" data-i18n="privacyNote">ตอนที่เผยแพร่จะแสดงให้ทุกคนอ่านได้</footer>
   </body>

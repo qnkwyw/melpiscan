@@ -16,12 +16,20 @@ const signOutButton = document.querySelector("#sign-out-button");
 const loginDialog = document.querySelector("#login-dialog");
 const loginForm = document.querySelector("#login-form");
 const loginStatus = document.querySelector("#login-status");
-const passwordRecoveryButton = document.querySelector("#password-recovery-button");
+const passwordRecoveryButton = document.querySelector("#forgot-password-link");
 const passwordResetForm = document.querySelector("#password-reset-form");
 const passwordResetStatus = document.querySelector("#password-reset-status");
 const discordLoginButton = document.querySelector("#discord-login-button");
 const googleLoginButton = document.querySelector("#google-login-button");
 const linkDiscordButton = document.querySelector("#link-discord-button");
+const nicknameDisplay = document.querySelector("#nickname-display");
+const nicknameModal = document.querySelector("#nickname-modal");
+const nicknameForm = document.querySelector("#nickname-form");
+const nicknameInput = document.querySelector("#nickname-input");
+const nicknameSave = document.querySelector("#nickname-save");
+const nicknameCancel = document.querySelector("#nickname-cancel");
+const NICKNAME_KEY = "melpiscan-nickname";
+let nicknameResolve = null;
 const readerTitle = document.querySelector("#reader-title");
 const pageList = document.querySelector("#page-list");
 const readerStatus = document.querySelector("#reader-status");
@@ -46,6 +54,9 @@ const translations = {
     themeRed: "แดง",
     themeOrange: "ส้ม",
     languageLabel: "เปลี่ยนภาษา",
+    nicknameLabel: "ชื่อเล่น",
+    nicknamePrompt: "ชื่อเล่นใหม่",
+    setNickname: "ตั้งชื่อเล่น",
     homeLabel: "รายการตอน",
     episodeLibraryLabel: "ตอนที่เผยแพร่",
     signIn: "เข้าสู่ระบบ",
@@ -119,6 +130,9 @@ const translations = {
     themeRed: "Red",
     themeOrange: "Orange",
     languageLabel: "Language",
+    nicknameLabel: "Nickname",
+    nicknamePrompt: "New nickname",
+    setNickname: "Set nickname",
     homeLabel: "Episodes",
     episodeLibraryLabel: "Published episodes",
     signIn: "Sign in",
@@ -233,7 +247,61 @@ function updateOwnerControls(user) {
   signInButton.hidden = owner || !client;
   signOutButton.hidden = !owner;
   linkDiscordButton.hidden = !owner || hasDiscordIdentity(user);
+  renderNickname();
 }
+
+function getNickname() {
+  try {
+    return localStorage.getItem(NICKNAME_KEY) || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function renderNickname() {
+  if (!currentUser) {
+    nicknameDisplay.hidden = true;
+    return;
+  }
+  const name = getNickname();
+  nicknameDisplay.textContent = name || t("setNickname");
+  nicknameDisplay.hidden = false;
+}
+
+nicknameDisplay.addEventListener("click", async () => {
+  const current = getNickname();
+  nicknameForm.reset();
+  nicknameInput.value = current || "";
+  nicknameInput.placeholder = "";
+  nicknameModal.showModal();
+  const next = await new Promise((resolve) => {
+    nicknameResolve = resolve;
+    nicknameInput.focus();
+  });
+  nicknameModal.close();
+  if (next === null) return;
+  const trimmed = next.trim();
+  try {
+    if (trimmed) {
+      localStorage.setItem(NICKNAME_KEY, trimmed);
+    } else {
+      localStorage.removeItem(NICKNAME_KEY);
+    }
+  } catch (e) {
+  }
+  renderNickname();
+});
+
+nicknameCancel.addEventListener("click", () => {
+  nicknameResolve(null);
+  nicknameModal.close();
+});
+
+nicknameForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  nicknameResolve(nicknameInput.value);
+  nicknameModal.close();
+});
 
 function showPageError(error) {
   pageStatus.textContent = `${t("loadEpisodesError")}: ${error.message || String(error)}`;
@@ -400,22 +468,22 @@ async function loadEpisodes() {
   renderEpisodes(data);
 }
 
-function openEpisode(episode) {
+async function openEpisode(episode) {
   readerTitle.textContent = episode.title;
   pageList.replaceChildren();
   readerStatus.textContent = "";
   progressBar.style.width = "0%";
 
-  const { data, error } = client.storage
+  const { data, error } = await client.storage
     .from("episodes")
-    .getPublicUrl(episode.storage_path);
+    .createSignedUrl(episode.storage_path, 60 * 60 * 24); // 24 hours
   if (error) {
     showReaderError(error);
     return;
   }
 
   const image = document.createElement("img");
-  image.src = data.publicUrl;
+  image.src = data.signedUrl;
   image.alt = episode.title;
   image.addEventListener("error", () => {
     readerStatus.textContent = t("imageError");
@@ -649,6 +717,8 @@ async function signInWithGoogle() {
   if (!data.url) throw new Error("Supabase did not return a Google authorization URL");
   window.location.assign(data.url);
 }
+
+async function signInWithDiscord() {
   loginStatus.textContent = t("discordRedirect");
   const { data, error } = await client.auth.signInWithOAuth({
     provider: "discord",
@@ -789,7 +859,8 @@ signInButton.addEventListener("click", () => {
   loginDialog.showModal();
 });
 
-passwordRecoveryButton.addEventListener("click", () => {
+passwordRecoveryButton.addEventListener("click", (e) => {
+  e.preventDefault();
   void sendPasswordRecovery().catch((error) => {
     loginStatus.textContent = `${t("recoveryEmailError")}: ${error.message || String(error)}`;
   });
