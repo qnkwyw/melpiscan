@@ -372,16 +372,17 @@ function loadImage(file) {
   });
 }
 
-function stitchImages(images, maxWidth = 1600, quality = 0.95) {
+function stitchImages(images, maxWidth = 4000, quality = 0.95) {
   return new Promise((resolve, reject) => {
     if (!images.length) {
       reject(new Error("ไม่มีรูปให้ต่อ"));
       return;
     }
-    // ขีดจำกัดจริงของเบราว์เซอร์ (Chrome: 268M px, สูงสุด 65535) — ใช้ให้สูงสุดเพื่อคงคุณภาพ
-    const MAX_WIDTH = maxWidth;
-    const MAX_HEIGHT = 32767;
-    const MAX_AREA = 1600 * 32767;
+    // ใช้ resolution เดิมของภาพ ไม่ย่อจนแตก — ปรับเฉพาะเมื่อเกินขีดจำกัดจริงของเบราว์เซอร์เท่านั้น
+    // Chrome: พื้นที่สูงสุด ~268M px, ด้านสูงสุด 65535 px
+    const MAX_WIDTH = Math.min(maxWidth, 4000);
+    const MAX_HEIGHT = 65535;
+    const MAX_AREA = 268435456;
 
     // คำนวณขนาดแต่ละรูปเมื่อปรับให้กว้างไม่เกิน maxWidth
     const base = images.map((img) => {
