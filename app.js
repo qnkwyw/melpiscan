@@ -1159,6 +1159,17 @@ window.addEventListener("resize", updateProgress);
 (() => {
   const toolbar = document.querySelector(".reader-toolbar");
   if (!toolbar) return;
+  const topbar = document.querySelector(".topbar");
+  // ปรับ top ของ toolbar ให้พอดีกับความสูงจริงของ topbar (มือถือ wrap ได้)
+  const syncTop = () => {
+    if (topbar) toolbar.style.top = `${topbar.offsetHeight}px`;
+  };
+  syncTop();
+  window.addEventListener("resize", syncTop);
+  if (window.ResizeObserver && topbar) {
+    new ResizeObserver(syncTop).observe(topbar);
+  }
+
   let lastY = window.scrollY;
   let ticking = false;
   const onScroll = () => {
