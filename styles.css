@@ -674,6 +674,19 @@ main {
   margin: 0;
 }
 
+.social-login-row {
+  display: flex;
+  gap: 8px;
+}
+
+.social-login-row .button {
+  flex: 1 1 0;
+  min-height: 44px;
+  font-size: 0.88rem;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
 .discord-button {
   margin-right: auto;
   background: #5865f2;
