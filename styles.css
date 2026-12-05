@@ -601,9 +601,10 @@ main {
 
 .page-list img {
   display: block;
-  width: 100%;
+  width: auto;
   height: auto;
   max-width: 100%;
+  margin: 0 auto;
   user-select: none;
   -webkit-user-drag: none;
 }
@@ -791,7 +792,8 @@ main {
   }
 
   .page-list img {
-    width: 100%;
+    width: auto;
+    max-width: 100%;
   }
 
   .reader-status {
