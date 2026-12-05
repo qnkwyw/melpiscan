@@ -59,8 +59,8 @@
           <form id="episode-upload-form" class="upload-form">
             <label for="episode-title" data-i18n="episodeTitleLabel">ชื่อตอน</label>
             <input id="episode-title" name="title" type="text" maxlength="160" required />
-            <label class="button button-secondary file-button" for="episode-file" data-i18n="choosePng">เลือก PNG หน้ายาว</label>
-            <input id="episode-file" class="visually-hidden" name="episode" type="file" accept="image/png,.png" required />
+<label class="button button-secondary file-button" for="episode-file" data-i18n="chooseImages">เลือกไฟล์รูป (PNG/JPG/WebP)</label>
+<input id="episode-file" class="visually-hidden" name="episode" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple required />
             <span id="selected-file-name" class="selected-file-name" data-i18n="noFile">ยังไม่ได้เลือกไฟล์</span>
             <button id="publish-button" class="button button-primary" type="submit" data-i18n="publishEpisode">เผยแพร่ตอน</button>
           </form>
