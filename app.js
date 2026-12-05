@@ -782,16 +782,8 @@ async function linkDiscordIdentity() {
 
 function handleAuthSession(session) {
   const user = session?.user || null;
-  if (user && !isOwner(user) && !passwordRecoveryActive) {
-    updateOwnerControls(null);
-    pageStatus.textContent = t("discordNotLinked");
-    void client.auth.signOut().then(({ error }) => {
-      if (error) showPageError(error);
-    }).catch(showPageError);
-    return;
-  }
   updateOwnerControls(user);
-  if (user && isOwner(user)) {
+  if (user) {
     void loadEpisodes().catch(showPageError);
   }
 }
