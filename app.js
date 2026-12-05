@@ -246,6 +246,7 @@ function hasDiscordIdentity(user) {
 
 function updateOwnerControls(user) {
   currentUser = user;
+  document.body.classList.toggle("logged-in", Boolean(user));
   const owner = isOwner(user);
   ownerPanel.hidden = !owner;
   signInButton.hidden = Boolean(user) || !client;
