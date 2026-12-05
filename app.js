@@ -472,11 +472,12 @@ async function renderEpisodes(episodes) {
   seriesFeature.hidden = episodes.length === 0;
   if (!episodes.length) return;
 
-  // ใช้ภาพแรกของตอน (ปก) — parse storage_path ที่เป็น JSON array หรือ path เดียว
+  // ใช้ภาพสุดท้ายของตอน (ปก) — parse storage_path ที่เป็น JSON array หรือ path เดียว
   const coverPaths = episodes.map((ep) => {
     try {
       const parsed = JSON.parse(ep.storage_path);
-      return Array.isArray(parsed) ? parsed[0] : ep.storage_path;
+      if (Array.isArray(parsed)) return parsed[parsed.length - 1];
+      return ep.storage_path;
     } catch (error) {
       return ep.storage_path;
     }
@@ -1149,3 +1150,34 @@ if (client) {
 
 window.addEventListener("scroll", updateProgress, { passive: true });
 window.addEventListener("resize", updateProgress);
+
+// ซ่อน/แสดง toolbar ตอนเลื่อนบนมือถือ (เลื่อนลง=ซ่อน, เลื่อนขึ้น=แสดง)
+(() => {
+  const toolbar = document.querySelector(".reader-toolbar");
+  if (!toolbar) return;
+  let lastY = window.scrollY;
+  let ticking = false;
+  const onScroll = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      const y = window.scrollY;
+      const delta = y - lastY;
+      if (reader.hidden) {
+        lastY = y;
+        ticking = false;
+        return;
+      }
+      if (y < 40) {
+        toolbar.classList.remove("is-hidden");
+      } else if (delta > 6) {
+        toolbar.classList.add("is-hidden");
+      } else if (delta < -6) {
+        toolbar.classList.remove("is-hidden");
+      }
+      lastY = y;
+      ticking = false;
+    });
+  };
+  window.addEventListener("scroll", onScroll, { passive: true });
+})();
