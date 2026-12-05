@@ -1179,15 +1179,20 @@ window.addEventListener("resize", updateProgress);
       const y = window.scrollY;
       const delta = y - lastY;
       if (reader.hidden) {
+        topbar && topbar.classList.remove("is-hidden");
+        toolbar.classList.remove("is-hidden");
         lastY = y;
         ticking = false;
         return;
       }
       if (y < 40) {
+        topbar && topbar.classList.remove("is-hidden");
         toolbar.classList.remove("is-hidden");
       } else if (delta > 6) {
+        topbar && topbar.classList.add("is-hidden");
         toolbar.classList.add("is-hidden");
       } else if (delta < -6) {
+        topbar && topbar.classList.remove("is-hidden");
         toolbar.classList.remove("is-hidden");
       }
       lastY = y;
