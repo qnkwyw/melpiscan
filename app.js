@@ -374,19 +374,35 @@ function loadImage(file) {
 
 function stitchImages(images, maxWidth = 1600, quality = 0.92) {
   return new Promise((resolve, reject) => {
-    const totalHeight = images.reduce((sum, img) => {
+    const scaledHeights = images.map((img) => {
       const ratio = img.width > maxWidth ? maxWidth / img.width : 1;
-      return sum + Math.round(img.height * ratio);
-    }, 0);
+      return Math.round(img.height * ratio);
+    });
+    const totalHeight = scaledHeights.reduce((sum, h) => sum + h, 0);
+    if (totalHeight <= 0 || !Number.isFinite(totalHeight)) {
+      reject(new Error("ขนาดภาพไม่ถูกต้อง"));
+      return;
+    }
+    // Browser canvas height limit is typically 32767; if exceeded, scale down proportionally
+    const MAX_CANVAS_HEIGHT = 32767;
+    const heightScale = totalHeight > MAX_CANVAS_HEIGHT ? MAX_CANVAS_HEIGHT / totalHeight : 1;
+    const canvasWidth = Math.round(maxWidth * heightScale);
+    const canvasHeight = Math.round(totalHeight * heightScale);
+
     const canvas = document.createElement("canvas");
-    canvas.width = maxWidth;
-    canvas.height = totalHeight;
+    canvas.width = canvasWidth;
+    canvas.height = canvasHeight;
     const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      reject(new Error("ไม่สามารถสร้าง canvas context ได้"));
+      return;
+    }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
 
     let y = 0;
-    for (const img of images) {
+    for (let i = 0; i < images.length; i++) {
+      const img = images[i];
       let width = img.width;
       let height = img.height;
       if (width > maxWidth) {
@@ -394,13 +410,20 @@ function stitchImages(images, maxWidth = 1600, quality = 0.92) {
         width = Math.round(width * ratio);
         height = Math.round(height * ratio);
       }
+      if (heightScale < 1) {
+        width = Math.round(width * heightScale);
+        height = Math.round(height * heightScale);
+      }
       ctx.drawImage(img, 0, y, width, height);
       y += height;
     }
 
     canvas.toBlob((blob) => {
-      if (!blob) reject(new Error("ไม่สามารถสร้างภาพได้"));
-      else resolve(blob);
+      if (!blob) {
+        reject(new Error("ไม่สามารถสร้างภาพได้ (canvas อาจใหญ่เกินไป)"));
+      } else {
+        resolve(blob);
+      }
     }, "image/jpeg", quality);
   });
 }
