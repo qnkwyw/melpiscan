@@ -384,23 +384,27 @@ function stitchImages(images, maxWidth = 4000, quality = 0.95) {
     const MAX_HEIGHT = 65535;
     const MAX_AREA = 268435456;
 
-    // คำนวณขนาดแต่ละรูปเมื่อปรับให้กว้างไม่เกิน maxWidth
-    const base = images.map((img) => {
-      const w = img.width || 1;
-      const h = img.height || 1;
-      const ratio = w > MAX_WIDTH ? MAX_WIDTH / w : 1;
-      return { width: w * ratio, height: h * ratio };
-    });
+    const widths = images.map((img) => img.width || 1);
+    const heights = images.map((img) => img.height || 1);
+    const naturalMaxWidth = Math.max(...widths);
+    const widthRatio = naturalMaxWidth > MAX_WIDTH ? MAX_WIDTH / naturalMaxWidth : 1;
+
+    // แต่ละรูปคงสัดส่วนเดิม (กว้างของตัวเอง ไม่ยืด)
+    const base = images.map((img, i) => ({
+      width: widths[i] * widthRatio,
+      height: heights[i] * widthRatio
+    }));
     const baseTotalHeight = base.reduce((sum, r) => sum + r.height, 0) || 1;
+    const baseMaxWidth = Math.max(...base.map((r) => r.width));
 
     // ปรับ scale เฉพาะเมื่อเกินขีดจำกัดเท่านั้น (ถ้าไม่�เกิน = scale 1 = คงคุณภาพเต็ม)
     let scale = 1;
     if (baseTotalHeight > MAX_HEIGHT) scale = Math.min(scale, MAX_HEIGHT / baseTotalHeight);
-    if (MAX_WIDTH * baseTotalHeight * scale * scale > MAX_AREA) {
-      scale = Math.min(scale, Math.sqrt(MAX_AREA / (MAX_WIDTH * baseTotalHeight)));
+    if (baseMaxWidth * baseTotalHeight * scale * scale > MAX_AREA) {
+      scale = Math.min(scale, Math.sqrt(MAX_AREA / (baseMaxWidth * baseTotalHeight)));
     }
 
-    const canvasWidth = Math.max(1, Math.round(MAX_WIDTH * scale));
+    const canvasWidth = Math.max(1, Math.round(baseMaxWidth * scale));
     const canvasHeight = Math.max(1, Math.round(baseTotalHeight * scale));
 
     const canvas = document.createElement("canvas");
@@ -416,10 +420,13 @@ function stitchImages(images, maxWidth = 4000, quality = 0.95) {
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
+    // วาดแต่ละรูปด้วยความกว้างของตัวเอง (ไม่ยืด) วางกลางแนวนอน
     let y = 0;
     for (let i = 0; i < base.length; i++) {
-      const h = Math.round(base[i].height * scale);
-      ctx.drawImage(images[i], 0, y, canvasWidth, h);
+      const w = Math.max(1, Math.round(base[i].width * scale));
+      const h = Math.max(1, Math.round(base[i].height * scale));
+      const x = Math.round((canvasWidth - w) / 2);
+      ctx.drawImage(images[i], x, y, w, h);
       y += h;
     }
 
@@ -444,8 +451,10 @@ function stitchImages(images, maxWidth = 4000, quality = 0.95) {
           let yy = 0;
           const s2 = canvas.height / baseTotalHeight;
           for (let i = 0; i < base.length; i++) {
-            const h = Math.round(base[i].height * s2);
-            c2.drawImage(images[i], 0, yy, canvas.width, h);
+            const w = Math.max(1, Math.round(base[i].width * s2));
+            const h = Math.max(1, Math.round(base[i].height * s2));
+            const x = Math.round((canvas.width - w) / 2);
+            c2.drawImage(images[i], x, yy, w, h);
             yy += h;
           }
           encode(mime, attempt + 1);
