@@ -599,6 +599,13 @@ main {
   border-bottom: 1px solid var(--line);
   background: var(--bar-background);
   backdrop-filter: blur(14px);
+  transition: transform 0.28s ease, opacity 0.28s ease;
+}
+
+.reader-toolbar.is-hidden {
+  transform: translateY(-140%);
+  opacity: 0;
+  pointer-events: none;
 }
 
 .reader-title {
