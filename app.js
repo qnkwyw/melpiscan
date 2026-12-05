@@ -422,9 +422,14 @@ function stitchImages(images, maxWidth = 1600, quality = 0.95) {
       y += h;
     }
 
-    const tryEncode = (attempt) => {
+    const encode = (mime, attempt) => {
       canvas.toBlob((blob) => {
         if (blob) {
+          // PNG สูญเสียคุณภาพไม่ได้ แต่ถ้าใหญ่เกิน 40MB ให้ถอดเป็น JPEG คุณภาพสูงแทน
+          if (mime === "image/png" && blob.size > 40 * 1024 * 1024) {
+            encode("image/jpeg", attempt);
+            return;
+          }
           resolve(blob);
           return;
         }
@@ -442,13 +447,13 @@ function stitchImages(images, maxWidth = 1600, quality = 0.95) {
             c2.drawImage(images[i], 0, yy, canvas.width, h);
             yy += h;
           }
-          tryEncode(attempt + 1);
+          encode(mime, attempt + 1);
         } else {
           reject(new Error("ไม่สามารถสร้างภาพได้"));
         }
-      }, "image/jpeg", quality);
+      }, mime, quality);
     };
-    tryEncode(0);
+    encode("image/png", 0);
   });
 }
 
@@ -644,15 +649,30 @@ async function publishEpisode(event) {
 
   publishButton.disabled = true;
   ownerStatus.textContent = t("uploading");
-  const storagePath = `${currentUser.id}/${crypto.randomUUID()}.jpg`;
 
   try {
-    ownerStatus.textContent = "กำลังปรับขนาดภาพ...";
-    const images = await Promise.all(files.map(loadImage));
-    const resizedBlob = await stitchImages(images);
+    let blob;
+    let contentType;
+    let ext;
+    if (files.length === 1) {
+      // ไฟล์เดียว: อัปโหลดต้นฉบับตรงๆ ไม่บีบ ไม่ย่อ คงคุณภาพเต็ม
+      ownerStatus.textContent = "กำลังอัปโหลด...";
+      blob = files[0];
+      contentType = files[0].type || "image/png";
+      ext = contentType.includes("jpeg") ? "jpg" : contentType.includes("webp") ? "webp" : "png";
+    } else {
+      // หลายไฟล์: ต่อกันเป็นภาพเดียวแนวตั้ง (PNG lossless ถ้าไม่เกิน 40MB)
+      ownerStatus.textContent = "กำลังต่อภาพ...";
+      const images = await Promise.all(files.map(loadImage));
+      blob = await stitchImages(images);
+      contentType = blob.type || "image/png";
+      ext = contentType.includes("jpeg") ? "jpg" : contentType.includes("webp") ? "webp" : "png";
+    }
+
+    const storagePath = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
     const { error: uploadError } = await client.storage
       .from("episodes")
-      .upload(storagePath, resizedBlob, { contentType: "image/jpeg", upsert: false });
+      .upload(storagePath, blob, { contentType, upsert: false });
     if (uploadError) throw uploadError;
 
     const { error: insertError } = await client
