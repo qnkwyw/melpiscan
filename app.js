@@ -243,26 +243,29 @@ async function isPng(file) {
   );
 }
 
-function resizeImage(file, maxWidth = 1200, maxHeight = 1600, quality = 0.85) {
+function resizeImage(file, maxWidth = 1600, quality = 0.92) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.src = URL.createObjectURL(file);
     img.onload = () => {
       const canvas = document.createElement("canvas");
-      let { width, height } = img;
-      if (width > maxWidth || height > maxHeight) {
-        const ratio = Math.min(maxWidth / width, maxHeight / height);
-        width = Math.floor(width * ratio);
-        height = Math.floor(height * ratio);
+      let width = img.width;
+      let height = img.height;
+      if (width > maxWidth) {
+        const ratio = maxWidth / width;
+        width = Math.round(width * ratio);
+        height = Math.round(height * ratio);
       }
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext("2d");
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = "high";
       ctx.drawImage(img, 0, 0, width, height);
       canvas.toBlob((blob) => {
         URL.revokeObjectURL(img.src);
         resolve(blob);
-      }, "image/png", quality);
+      }, "image/jpeg", quality);
     };
     img.onerror = () => {
       URL.revokeObjectURL(img.src);
@@ -434,14 +437,14 @@ async function publishEpisode(event) {
 
   publishButton.disabled = true;
   ownerStatus.textContent = t("uploading");
-  const storagePath = `${currentUser.id}/${crypto.randomUUID()}.png`;
+    const storagePath = `${currentUser.id}/${crypto.randomUUID()}.jpg`;
 
   try {
     ownerStatus.textContent = "กำลังปรับขนาดภาพ...";
     const resizedBlob = await resizeImage(file);
     const { error: uploadError } = await client.storage
       .from("episodes")
-      .upload(storagePath, resizedBlob, { contentType: "image/png", upsert: false });
+      .upload(storagePath, resizedBlob, { contentType: "image/jpeg", upsert: false });
     if (uploadError) throw uploadError;
 
     const { error: insertError } = await client
