@@ -65,7 +65,8 @@ const translations = {
     connectDiscord: "เชื่อม Discord",
     uploadTitle: "เผยแพร่ตอนใหม่",
     episodeTitleLabel: "ชื่อตอน",
-    choosePng: "เลือก PNG หน้ายาว",
+    choosePng: "เลือกไฟล์รูป (PNG/JPG/WebP)",
+  chooseImages: "เลือกไฟล์รูป (PNG/JPG/WebP)",
     noFile: "ยังไม่ได้เลือกไฟล์",
     publishEpisode: "เผยแพร่ตอน",
     readEpisode: "อ่านตอน",
@@ -341,20 +342,51 @@ function showReaderError(error) {
   readerStatus.textContent = `${t("readerError")}: ${error.message || String(error)}`;
 }
 
-async function isPng(file) {
+async function isImage(file) {
   if (!file || file.size < 8) return false;
   const signature = new Uint8Array(await file.slice(0, 8).arrayBuffer());
-  return [137, 80, 78, 71, 13, 10, 26, 10].every(
-    (byte, index) => signature[index] === byte
-  );
+  // PNG: 137 80 78 71 13 10 26 10
+  if ([137, 80, 78, 71, 13, 10, 26, 10].every((b, i) => signature[i] === b)) return true;
+  // JPEG: 255 216 255
+  if (signature[0] === 255 && signature[1] === 216 && signature[2] === 255) return true;
+  // WebP: RIFF....WEBP
+  if (signature[0] === 82 && signature[1] === 73 && signature[2] === 70 && signature[3] === 70) {
+    const webp = new Uint8Array(await file.slice(8, 12).arrayBuffer());
+    if (webp[0] === 87 && webp[1] === 69 && webp[2] === 66 && webp[3] === 80) return true;
+  }
+  return false;
 }
 
-function resizeImage(file, maxWidth = 1600, quality = 0.92) {
+function loadImage(file) {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.src = URL.createObjectURL(file);
     img.onload = () => {
-      const canvas = document.createElement("canvas");
+      URL.revokeObjectURL(img.src);
+      resolve(img);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(img.src);
+      reject(new Error("ไม่สามารถโหลดภาพเพื่อปรับขนาดได้"));
+    };
+  });
+}
+
+function stitchImages(images, maxWidth = 1600, quality = 0.92) {
+  return new Promise((resolve, reject) => {
+    const totalHeight = images.reduce((sum, img) => {
+      const ratio = img.width > maxWidth ? maxWidth / img.width : 1;
+      return sum + Math.round(img.height * ratio);
+    }, 0);
+    const canvas = document.createElement("canvas");
+    canvas.width = maxWidth;
+    canvas.height = totalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    let y = 0;
+    for (const img of images) {
       let width = img.width;
       let height = img.height;
       if (width > maxWidth) {
@@ -362,21 +394,14 @@ function resizeImage(file, maxWidth = 1600, quality = 0.92) {
         width = Math.round(width * ratio);
         height = Math.round(height * ratio);
       }
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext("2d");
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = "high";
-      ctx.drawImage(img, 0, 0, width, height);
-      canvas.toBlob((blob) => {
-        URL.revokeObjectURL(img.src);
-        resolve(blob);
-      }, "image/jpeg", quality);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(img.src);
-      reject(new Error("ไม่สามารถโหลดภาพเพื่อปรับขนาดได้"));
-    };
+      ctx.drawImage(img, 0, y, width, height);
+      y += height;
+    }
+
+    canvas.toBlob((blob) => {
+      if (!blob) reject(new Error("ไม่สามารถสร้างภาพได้"));
+      else resolve(blob);
+    }, "image/jpeg", quality);
   });
 }
 
@@ -552,10 +577,16 @@ async function publishEpisode(event) {
     return;
   }
 
-  const file = episodeFile.files?.[0];
-  if (!(await isPng(file))) {
+  const files = Array.from(episodeFile.files || []);
+  if (!files.length) {
     ownerStatus.textContent = t("invalidPng");
     return;
+  }
+  for (const file of files) {
+    if (!(await isImage(file))) {
+      ownerStatus.textContent = t("invalidPng");
+      return;
+    }
   }
 
   const title = episodeTitle.value.trim();
@@ -566,11 +597,12 @@ async function publishEpisode(event) {
 
   publishButton.disabled = true;
   ownerStatus.textContent = t("uploading");
-    const storagePath = `${currentUser.id}/${crypto.randomUUID()}.jpg`;
+  const storagePath = `${currentUser.id}/${crypto.randomUUID()}.jpg`;
 
   try {
     ownerStatus.textContent = "กำลังปรับขนาดภาพ...";
-    const resizedBlob = await resizeImage(file);
+    const images = await Promise.all(files.map(loadImage));
+    const resizedBlob = await stitchImages(images);
     const { error: uploadError } = await client.storage
       .from("episodes")
       .upload(storagePath, resizedBlob, { contentType: "image/jpeg", upsert: false });
@@ -958,10 +990,18 @@ passwordResetForm.addEventListener("submit", (event) => {
 });
 
 episodeFile.addEventListener("change", () => {
-  const file = episodeFile.files?.[0];
-  selectedFileName.textContent = file?.name || t("noFile");
-  if (file && !episodeTitle.value.trim()) {
-    episodeTitle.value = file.name.replace(/\.png$/i, "");
+  const files = Array.from(episodeFile.files || []);
+  if (files.length === 0) {
+    selectedFileName.textContent = t("noFile");
+    return;
+  }
+  if (files.length === 1) {
+    selectedFileName.textContent = files[0].name;
+  } else {
+    selectedFileName.textContent = `${files.length} ไฟล์`;
+  }
+  if (files.length === 1 && !episodeTitle.value.trim()) {
+    episodeTitle.value = files[0].name.replace(/\.(png|jpe?g|webp)$/i, "");
   }
 });
 
