@@ -320,8 +320,28 @@ main {
 }
 
 .home {
+  position: relative;
   min-height: calc(100vh - 128px);
   padding: 32px 20px 72px;
+}
+
+.home::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  background: url("./download.gif") center center / cover no-repeat;
+  opacity: 0.14;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.home > * {
+  position: relative;
+  z-index: 1;
+}
+
+body.logged-in .home::before {
+  display: none;
 }
 
 .page-status {
