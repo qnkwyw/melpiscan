@@ -173,6 +173,7 @@ const translations = {
 let client = null;
 let currentUser = null;
 let passwordRecoveryActive = false;
+let recoverySession = null;
 let currentLanguage = "th";
 
 function t(key, values = {}) {
@@ -559,7 +560,15 @@ async function updatePassword(event) {
 
   passwordResetStatus.textContent = t("passwordResetInProgress");
   const { data: sessionData } = await client.auth.getSession();
-  if (!sessionData?.session) {
+  let session = sessionData?.session;
+  if (!session && recoverySession?.access_token && recoverySession.refresh_token) {
+    const restored = await client.auth.setSession({
+      access_token: recoverySession.access_token,
+      refresh_token: recoverySession.refresh_token
+    });
+    session = restored?.data?.session;
+  }
+  if (!session) {
     passwordResetStatus.textContent = "ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่";
     return;
   }
@@ -570,6 +579,12 @@ async function updatePassword(event) {
   }
 
   passwordRecoveryActive = false;
+  recoverySession = null;
+  try {
+    sessionStorage.removeItem("melpiscan-recovery");
+  } catch (error) {
+    void error;
+  }
   clearAuthRedirectUrl();
   passwordResetForm.reset();
   passwordResetForm.hidden = true;
@@ -652,7 +667,17 @@ function updateProgress() {
 function isRecoveryFlow() {
   const hashParams = new URLSearchParams(window.location.hash.slice(1));
   const searchParams = new URLSearchParams(window.location.search);
-  return hashParams.get("type") === "recovery" || searchParams.get("type") === "recovery";
+  let stored = false;
+  try {
+    stored = sessionStorage.getItem("melpiscan-recovery") === "1";
+  } catch (error) {
+    stored = false;
+  }
+  return (
+    hashParams.get("type") === "recovery" ||
+    searchParams.get("type") === "recovery" ||
+    stored
+  );
 }
 
 function handleUrlAuthError() {
@@ -694,7 +719,16 @@ function configureSupabase() {
   discordLoginButton.hidden = false;
   client.auth.onAuthStateChange((event, session) => {
     handleAuthSession(session);
-    if (event === "PASSWORD_RECOVERY") showPasswordResetForm();
+    if (event === "PASSWORD_RECOVERY") {
+      passwordRecoveryActive = true;
+      recoverySession = session;
+      try {
+        sessionStorage.setItem("melpiscan-recovery", "1");
+      } catch (error) {
+        void error;
+      }
+      showPasswordResetForm();
+    }
   });
 }
 
