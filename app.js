@@ -525,13 +525,21 @@ async function openEpisode(episode) {
   }
 
   const image = document.createElement("img");
-  image.src = data.signedUrl;
   image.alt = episode.title;
   image.addEventListener("error", () => {
     readerStatus.textContent = t("imageError");
   }, { once: true });
   image.addEventListener("load", updateProgress, { once: true });
   pageList.append(image);
+
+  try {
+    const response = await fetch(data.signedUrl);
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const blob = await response.blob();
+    image.src = URL.createObjectURL(blob);
+  } catch (error) {
+    readerStatus.textContent = t("imageError");
+  }
 
   home.hidden = true;
   reader.hidden = false;
