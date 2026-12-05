@@ -603,29 +603,39 @@ async function openEpisode(episode) {
   readerStatus.textContent = "";
   progressBar.style.width = "0%";
 
-  const { data, error } = await client.storage
-    .from("episodes")
-    .createSignedUrl(episode.storage_path, 60 * 60 * 24); // 24 hours
-  if (error) {
-    showReaderError(error);
-    return;
+  // storage_path อาจเป็น JSON array ของหลายไฟล์ (ใหม่) หรือ path เดียว (เก่า)
+  let paths;
+  try {
+    const parsed = JSON.parse(episode.storage_path);
+    paths = Array.isArray(parsed) ? parsed : [episode.storage_path];
+  } catch (error) {
+    paths = [episode.storage_path];
   }
 
-  const image = document.createElement("img");
-  image.alt = episode.title;
-  image.decoding = "async";
-  image.loading = "lazy";
   let imageFailed = false;
-  image.addEventListener("error", () => {
-    if (!imageFailed) {
-      imageFailed = true;
-      readerStatus.textContent = t("imageError");
+  for (const storagePath of paths) {
+    const { data, error } = await client.storage
+      .from("episodes")
+      .createSignedUrl(storagePath, 60 * 60 * 24); // 24 hours
+    if (error) {
+      showReaderError(error);
+      return;
     }
-  }, { once: true });
-  image.addEventListener("load", updateProgress, { once: true });
-  pageList.append(image);
 
-  image.src = data.signedUrl;
+    const image = document.createElement("img");
+    image.alt = episode.title;
+    image.decoding = "async";
+    image.loading = "lazy";
+    image.addEventListener("error", () => {
+      if (!imageFailed) {
+        imageFailed = true;
+        readerStatus.textContent = t("imageError");
+      }
+    }, { once: true });
+    image.addEventListener("load", updateProgress, { once: true });
+    image.src = data.signedUrl;
+    pageList.append(image);
+  }
 
   home.hidden = true;
   reader.hidden = false;
@@ -661,38 +671,30 @@ async function publishEpisode(event) {
   ownerStatus.textContent = t("uploading");
 
   try {
-    let blob;
-    let contentType;
-    let ext;
-    if (files.length === 1) {
-      // ไฟล์เดียว: อัปโหลดต้นฉบับตรงๆ ไม่บีบ ไม่ย่อ คงคุณภาพเต็ม
-      ownerStatus.textContent = "กำลังอัปโหลด...";
-      blob = files[0];
-      contentType = files[0].type || "image/png";
-      ext = contentType.includes("jpeg") ? "jpg" : contentType.includes("webp") ? "webp" : "png";
-    } else {
-      // หลายไฟล์: ต่อกันเป็นภาพเดียวแนวตั้ง (PNG lossless ถ้าไม่เกิน 40MB)
-      ownerStatus.textContent = "กำลังต่อภาพ...";
-      const images = await Promise.all(files.map(loadImage));
-      blob = await stitchImages(images);
-      contentType = blob.type || "image/png";
-      ext = contentType.includes("jpeg") ? "jpg" : contentType.includes("webp") ? "webp" : "png";
+    // อัปโหลดแต่ละไฟล์ต้นฉบับตรงๆ (ไม่บีบ ไม่ย่อ ไม่ต่อ) แล้วเก็บ path ทั้งหมดเป็น JSON array
+    const paths = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      ownerStatus.textContent = `กำลังอัปโหลด ${i + 1}/${files.length}...`;
+      const contentType = file.type || "image/png";
+      const ext = contentType.includes("jpeg") ? "jpg" : contentType.includes("webp") ? "webp" : "png";
+      const storagePath = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
+      const { error: uploadError } = await client.storage
+        .from("episodes")
+        .upload(storagePath, file, { contentType, upsert: false });
+      if (uploadError) throw uploadError;
+      paths.push(storagePath);
     }
 
-    const storagePath = `${currentUser.id}/${crypto.randomUUID()}.${ext}`;
-    const { error: uploadError } = await client.storage
-      .from("episodes")
-      .upload(storagePath, blob, { contentType, upsert: false });
-    if (uploadError) throw uploadError;
-
+    const storagePathValue = JSON.stringify(paths);
     const { error: insertError } = await client
       .from("episodes")
-      .insert({ title, storage_path: storagePath });
+      .insert({ title, storage_path: storagePathValue });
 
     if (insertError) {
       const { error: cleanupError } = await client.storage
         .from("episodes")
-        .remove([storagePath]);
+        .remove(paths);
       if (cleanupError) {
         throw new Error(
           `บันทึกข้อมูลตอนไม่สำเร็จ (${insertError.message}) และลบไฟล์ที่อัปโหลดไว้ไม่สำเร็จ (${cleanupError.message})`
