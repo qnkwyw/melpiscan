@@ -467,13 +467,45 @@ function stitchImages(images, maxWidth = 4000, quality = 0.95) {
   });
 }
 
-function renderEpisodes(episodes) {
+async function renderEpisodes(episodes) {
   episodeList.replaceChildren();
   seriesFeature.hidden = episodes.length === 0;
+  if (!episodes.length) return;
 
-  for (const episode of episodes) {
+  // ใช้ภาพแรกของตอน (ปก) — parse storage_path ที่เป็น JSON array หรือ path เดียว
+  const coverPaths = episodes.map((ep) => {
+    try {
+      const parsed = JSON.parse(ep.storage_path);
+      return Array.isArray(parsed) ? parsed[0] : ep.storage_path;
+    } catch (error) {
+      return ep.storage_path;
+    }
+  });
+
+  // สร้าง signed URL ของปกทั้งหมดในครั้งเดียว
+  let coverUrls = [];
+  try {
+    const { data } = await client.storage
+      .from("episodes")
+      .createSignedUrls(coverPaths, 60 * 60 * 24);
+    coverUrls = (data || []).map((d) => (d && d.signedUrl) || "");
+  } catch (error) {
+    coverUrls = [];
+  }
+
+  episodes.forEach((episode, index) => {
     const card = document.createElement("article");
     card.className = "episode-card";
+
+    if (coverUrls[index]) {
+      const cover = document.createElement("img");
+      cover.className = "episode-cover";
+      cover.src = coverUrls[index];
+      cover.alt = episode.title;
+      cover.loading = "lazy";
+      cover.decoding = "async";
+      card.append(cover);
+    }
 
     const title = document.createElement("h2");
     title.className = "episode-title";
@@ -504,7 +536,7 @@ function renderEpisodes(episodes) {
 
     card.append(title, actions);
     episodeList.append(card);
-  }
+  });
 }
 
 function configureBookTilt() {
@@ -585,7 +617,7 @@ async function loadEpisodes() {
 
   if (error) throw error;
   pageStatus.textContent = "";
-  renderEpisodes(data);
+  await renderEpisodes(data);
   episodeLibrary.hidden = false;
 }
 
