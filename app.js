@@ -526,6 +526,8 @@ async function openEpisode(episode) {
 
   const image = document.createElement("img");
   image.alt = episode.title;
+  image.decoding = "async";
+  image.loading = "lazy";
   let imageFailed = false;
   image.addEventListener("error", () => {
     if (!imageFailed) {
@@ -536,15 +538,7 @@ async function openEpisode(episode) {
   image.addEventListener("load", updateProgress, { once: true });
   pageList.append(image);
 
-  try {
-    const response = await fetch(data.signedUrl);
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    const blob = await response.blob();
-    image.src = URL.createObjectURL(blob);
-  } catch (error) {
-    // CORS or network blocked the fetch: fall back to the direct signed URL
-    image.src = data.signedUrl;
-  }
+  image.src = data.signedUrl;
 
   home.hidden = true;
   reader.hidden = false;
