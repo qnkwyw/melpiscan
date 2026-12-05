@@ -725,6 +725,26 @@ async function publishEpisode(event) {
       paths.push(storagePath);
     }
 
+    // ป้องกันตอนซ้ำ: ลบตอนเดิมที่มีชื่อเดียวกันก่อน แล้วค่อยเพิ่มใหม่ (อัปโหลดทับ)
+    const { data: existing } = await client
+      .from("episodes")
+      .select("id, storage_path")
+      .eq("title", title);
+    if (existing && existing.length) {
+      const oldPaths = [];
+      for (const ex of existing) {
+        try {
+          const p = JSON.parse(ex.storage_path);
+          if (Array.isArray(p)) oldPaths.push(...p);
+          else oldPaths.push(ex.storage_path);
+        } catch (e) {
+          oldPaths.push(ex.storage_path);
+        }
+        await client.from("episodes").delete().eq("id", ex.id);
+      }
+      if (oldPaths.length) await client.storage.from("episodes").remove(oldPaths);
+    }
+
     const storagePathValue = JSON.stringify(paths);
     const { error: insertError } = await client
       .from("episodes")
