@@ -71,7 +71,7 @@ const translations = {
     readEpisode: "อ่านตอน",
     delete: "ลบ",
     homeButton: "หน้าหลัก",
-    loginTitle: "เข้าสู่ระบบเจ้าของ",
+    loginTitle: "เข้าสู่ระบบ",
     emailLabel: "อีเมล",
     passwordLabel: "รหัสผ่าน",
     forgotPassword: "ลืมรหัสผ่าน?",
@@ -148,7 +148,7 @@ const translations = {
     readEpisode: "Read episode",
     delete: "Delete",
     homeButton: "Home",
-    loginTitle: "Owner sign in",
+    loginTitle: "Sign in",
     emailLabel: "Email",
     passwordLabel: "Password",
     forgotPassword: "Forgot password?",
@@ -247,8 +247,8 @@ function updateOwnerControls(user) {
   currentUser = user;
   const owner = isOwner(user);
   ownerPanel.hidden = !owner;
-  signInButton.hidden = owner || !client;
-  signOutButton.hidden = !owner;
+  signInButton.hidden = Boolean(user) || !client;
+  signOutButton.hidden = !user;
   linkDiscordButton.hidden = !owner || hasDiscordIdentity(user);
   if (!user) {
     episodeLibrary.hidden = true;

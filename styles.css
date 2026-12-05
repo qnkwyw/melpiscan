@@ -685,10 +685,10 @@ main {
   font-size: 0.88rem;
   padding: 0 10px;
   white-space: nowrap;
+  margin-right: 0;
 }
 
 .discord-button {
-  margin-right: auto;
   background: #5865f2;
   color: #fff;
 }
