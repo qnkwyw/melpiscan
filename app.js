@@ -612,16 +612,18 @@ async function openEpisode(episode) {
     paths = [episode.storage_path];
   }
 
-  let imageFailed = false;
-  for (const storagePath of paths) {
-    const { data, error } = await client.storage
-      .from("episodes")
-      .createSignedUrl(storagePath, 60 * 60 * 24); // 24 hours
-    if (error) {
-      showReaderError(error);
-      return;
-    }
+  // สร้าง signed URL ทั้งหมดในครั้งเดียว (batch) แทนการวนทีละอัน = เร็วมาก
+  const { data, error } = await client.storage
+    .from("episodes")
+    .createSignedUrls(paths, 60 * 60 * 24); // 24 hours
+  if (error) {
+    showReaderError(error);
+    return;
+  }
 
+  let imageFailed = false;
+  for (const item of (data || [])) {
+    if (!item || !item.signedUrl) continue;
     const image = document.createElement("img");
     image.alt = episode.title;
     image.decoding = "async";
@@ -633,7 +635,7 @@ async function openEpisode(episode) {
       }
     }, { once: true });
     image.addEventListener("load", updateProgress, { once: true });
-    image.src = data.signedUrl;
+    image.src = item.signedUrl;
     pageList.append(image);
   }
 
