@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./styles.css?v=8" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=10" defer></script>
+    <script src="./app.js?v=12" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -41,9 +41,9 @@
         <button id="link-discord-button" class="button button-secondary auth-button" type="button" hidden data-i18n="connectDiscord">
           เชื่อม Discord
         </button>
-        <button id="sign-in-button" class="button button-secondary auth-button" type="button" hidden data-i18n="signIn">
-          เข้าสู่ระบบ
-        </button>
+      <button id="sign-in-button" class="button button-secondary auth-button" type="button" hidden data-i18n="signIn">
+        เข้าสู่ระบบ
+      </button>
         <button id="sign-out-button" class="button button-secondary auth-button" type="button" hidden data-i18n="signOut">
           ออกจากระบบ
         </button>
@@ -112,10 +112,9 @@
     <button id="password-recovery-button" class="button button-link" type="button" data-i18n="forgotPassword">ลืมรหัสผ่าน?</button>
     <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
-      <button id="sign-up-button" class="button button-secondary" type="button" data-i18n="signUp">สมัครสมาชิก</button>
-      <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบ</button>
+      <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบด้วยอีเมล</button>
+      <button id="google-login-button" class="button google-button" type="button" data-i18n="signInGoogle">เข้าสู่ระบบด้วย Google</button>
     </div>
-    <p class="login-hint-link" data-i18n="noAccountHint">ยังไม่มีบัญชี ? ลงทะเบียนเพื่อเข้าสู่ระบบ</p>
     <div class="dialog-actions">
       <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
       <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>

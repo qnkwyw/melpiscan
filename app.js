@@ -12,7 +12,6 @@ const selectedFileName = document.querySelector("#selected-file-name");
 const ownerStatus = document.querySelector("#owner-status");
 const publishButton = document.querySelector("#publish-button");
 const signInButton = document.querySelector("#sign-in-button");
-const signUpButton = document.querySelector("#sign-up-button");
 const signOutButton = document.querySelector("#sign-out-button");
 const loginDialog = document.querySelector("#login-dialog");
 const loginForm = document.querySelector("#login-form");
@@ -21,6 +20,7 @@ const passwordRecoveryButton = document.querySelector("#password-recovery-button
 const passwordResetForm = document.querySelector("#password-reset-form");
 const passwordResetStatus = document.querySelector("#password-reset-status");
 const discordLoginButton = document.querySelector("#discord-login-button");
+const googleLoginButton = document.querySelector("#google-login-button");
 const linkDiscordButton = document.querySelector("#link-discord-button");
 const readerTitle = document.querySelector("#reader-title");
 const pageList = document.querySelector("#page-list");
@@ -98,6 +98,7 @@ const translations = {
     signUpSuccess: "สมัครสมาชิกแล้ว กรุณายืนยันอีเมล",
     unauthorizedLogin: "บัญชีนี้ไม่ได้รับสิทธิ์เจ้าของ",
     discordRedirect: "กำลังเชื่อมต่อ Discord...",
+    signInGoogle: "เข้าสู่ระบบด้วย Google",
     discordLinkRequired: "เข้าสู่ระบบด้วยบัญชีเจ้าของก่อน แล้วเชื่อม Discord",
     discordNotLinked: "Discord นี้ยังไม่เชื่อมกับบัญชีเจ้าของ",
     discordLinkSuccess: "เชื่อม Discord แล้ว",
@@ -170,6 +171,7 @@ const translations = {
     signUpSuccess: "Signed up. Please confirm your email.",
     unauthorizedLogin: "This account is not the site owner",
     discordRedirect: "Connecting to Discord...",
+    signInGoogle: "Continue with Google",
     discordLinkRequired: "Sign in as the owner first, then connect Discord",
     discordNotLinked: "This Discord account is not linked to the owner",
     discordLinkSuccess: "Discord connected",
@@ -532,19 +534,6 @@ async function signIn(event) {
   }
 }
 
-async function signUp() {
-  const email = document.querySelector("#login-email").value.trim();
-  const password = document.querySelector("#login-password").value;
-
-  loginStatus.textContent = t("loginInProgress");
-  const { data, error } = await client.auth.signUp({ email, password });
-  if (error) {
-    loginStatus.textContent = `${t("signUpError")}: ${error.message}`;
-    return;
-  }
-  loginStatus.textContent = t("signUpSuccess");
-}
-
 async function sendPasswordRecovery() {
   const emailInput = document.querySelector("#login-email");
   const email = emailInput.value.trim();
@@ -647,7 +636,19 @@ function getOAuthRedirectUrl() {
   return new URL("./", window.location.href).href;
 }
 
-async function signInWithDiscord() {
+async function signInWithGoogle() {
+  loginStatus.textContent = t("discordRedirect");
+  const { data, error } = await client.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: getOAuthRedirectUrl(),
+      skipBrowserRedirect: true
+    }
+  });
+  if (error) throw error;
+  if (!data.url) throw new Error("Supabase did not return a Google authorization URL");
+  window.location.assign(data.url);
+}
   loginStatus.textContent = t("discordRedirect");
   const { data, error } = await client.auth.signInWithOAuth({
     provider: "discord",
@@ -788,15 +789,15 @@ signInButton.addEventListener("click", () => {
   loginDialog.showModal();
 });
 
-signUpButton.addEventListener("click", () => {
-  void signUp().catch((error) => {
-    loginStatus.textContent = `${t("signUpError")}: ${error.message || String(error)}`;
-  });
-});
-
 passwordRecoveryButton.addEventListener("click", () => {
   void sendPasswordRecovery().catch((error) => {
     loginStatus.textContent = `${t("recoveryEmailError")}: ${error.message || String(error)}`;
+  });
+});
+
+googleLoginButton.addEventListener("click", () => {
+  void signInWithGoogle().catch((error) => {
+    loginStatus.textContent = `${t("discordProviderError")}: ${error.message || String(error)}`;
   });
 });
 
