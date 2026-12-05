@@ -374,57 +374,81 @@ function loadImage(file) {
 
 function stitchImages(images, maxWidth = 1600, quality = 0.92) {
   return new Promise((resolve, reject) => {
-    const scaledHeights = images.map((img) => {
-      const ratio = img.width > maxWidth ? maxWidth / img.width : 1;
-      return Math.round(img.height * ratio);
-    });
-    const totalHeight = scaledHeights.reduce((sum, h) => sum + h, 0);
-    if (totalHeight <= 0 || !Number.isFinite(totalHeight)) {
-      reject(new Error("ขนาดภาพไม่ถูกต้อง"));
+    if (!images.length) {
+      reject(new Error("ไม่มีรูปให้ต่อ"));
       return;
     }
-    // Browser canvas height limit is typically 32767; if exceeded, scale down proportionally
-    const MAX_CANVAS_HEIGHT = 32767;
-    const heightScale = totalHeight > MAX_CANVAS_HEIGHT ? MAX_CANVAS_HEIGHT / totalHeight : 1;
-    const canvasWidth = Math.round(maxWidth * heightScale);
-    const canvasHeight = Math.round(totalHeight * heightScale);
+    // Safe browser canvas limits (area + per-dimension) to avoid toBlob returning null
+    const MAX_WIDTH = maxWidth;
+    const MAX_HEIGHT = 16000;
+    const MAX_AREA = 16000 * 1600;
+
+    // First pass: scale each image to maxWidth, compute total height
+    const base = images.map((img) => {
+      const w = img.width || 1;
+      const h = img.height || 1;
+      const ratio = w > MAX_WIDTH ? MAX_WIDTH / w : 1;
+      return { width: w * ratio, height: h * ratio };
+    });
+    const baseTotalHeight = base.reduce((sum, r) => sum + r.height, 0) || 1;
+
+    // Compute a global scale so width, height, and area all fit within limits
+    let scale = 1;
+    if (baseTotalHeight > MAX_HEIGHT) scale = Math.min(scale, MAX_HEIGHT / baseTotalHeight);
+    if (MAX_WIDTH * baseTotalHeight * scale * scale > MAX_AREA) {
+      scale = Math.min(scale, Math.sqrt(MAX_AREA / (MAX_WIDTH * baseTotalHeight)));
+    }
+
+    const canvasWidth = Math.max(1, Math.round(MAX_WIDTH * scale));
+    const canvasHeight = Math.max(1, Math.round(baseTotalHeight * scale));
 
     const canvas = document.createElement("canvas");
     canvas.width = canvasWidth;
     canvas.height = canvasHeight;
     const ctx = canvas.getContext("2d");
     if (!ctx) {
-      reject(new Error("ไม่สามารถสร้าง canvas context ได้"));
+      reject(new Error("ไม่สามารถสร้าง canvas ได้"));
       return;
     }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvasWidth, canvasHeight);
 
     let y = 0;
-    for (let i = 0; i < images.length; i++) {
-      const img = images[i];
-      let width = img.width;
-      let height = img.height;
-      if (width > maxWidth) {
-        const ratio = maxWidth / width;
-        width = Math.round(width * ratio);
-        height = Math.round(height * ratio);
-      }
-      if (heightScale < 1) {
-        width = Math.round(width * heightScale);
-        height = Math.round(height * heightScale);
-      }
-      ctx.drawImage(img, 0, y, width, height);
-      y += height;
+    for (let i = 0; i < base.length; i++) {
+      const h = Math.round(base[i].height * scale);
+      ctx.drawImage(images[i], 0, y, canvasWidth, h);
+      y += h;
     }
 
-    canvas.toBlob((blob) => {
-      if (!blob) {
-        reject(new Error("ไม่สามารถสร้างภาพได้ (canvas อาจใหญ่เกินไป)"));
-      } else {
-        resolve(blob);
-      }
-    }, "image/jpeg", quality);
+    const tryEncode = (attempt) => {
+      canvas.toBlob((blob) => {
+        if (blob) {
+          resolve(blob);
+          return;
+        }
+        if (attempt < 3) {
+          const shrink = 0.7;
+          canvas.width = Math.max(1, Math.round(canvas.width * shrink));
+          canvas.height = Math.max(1, Math.round(canvas.height * shrink));
+          const c2 = canvas.getContext("2d");
+          c2.fillStyle = "#ffffff";
+          c2.fillRect(0, 0, canvas.width, canvas.height);
+          let yy = 0;
+          const s2 = canvas.height / baseTotalHeight;
+          for (let i = 0; i < base.length; i++) {
+            const h = Math.round(base[i].height * s2);
+            c2.drawImage(images[i], 0, yy, canvas.width, h);
+            yy += h;
+          }
+          tryEncode(attempt + 1);
+        } else {
+          reject(new Error("ไม่สามารถสร้างภาพได้"));
+        }
+      }, "image/jpeg", quality);
+    };
+    tryEncode(0);
   });
 }
 
