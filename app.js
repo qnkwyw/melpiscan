@@ -498,6 +498,9 @@ async function renderEpisodes(episodes) {
     const card = document.createElement("article");
     card.className = "episode-card";
 
+    const header = document.createElement("div");
+    header.className = "episode-header";
+
     if (coverUrls[index]) {
       const cover = document.createElement("img");
       cover.className = "episode-cover";
@@ -505,12 +508,13 @@ async function renderEpisodes(episodes) {
       cover.alt = episode.title;
       cover.loading = "lazy";
       cover.decoding = "async";
-      card.append(cover);
+      header.append(cover);
     }
 
     const title = document.createElement("h2");
     title.className = "episode-title";
     title.textContent = episode.title;
+    header.append(title);
 
     const actions = document.createElement("div");
     actions.className = "episode-actions";
@@ -535,7 +539,7 @@ async function renderEpisodes(episodes) {
       actions.append(deleteButton);
     }
 
-    card.append(title, actions);
+    card.append(header, actions);
     episodeList.append(card);
   });
 }
