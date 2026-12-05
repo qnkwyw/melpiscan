@@ -729,20 +729,10 @@ main {
     min-height: 68px;
   }
 
-  .topbar-actions {
-    flex-wrap: wrap;
-    gap: 6px;
-  }
-
   .theme-picker,
   .language-picker {
     max-width: 100px;
     padding-left: 9px;
-    font-size: 0.75rem;
-  }
-
-  .auth-button {
-    padding: 0 11px;
     font-size: 0.75rem;
   }
 
@@ -837,16 +827,23 @@ main {
   }
 
   .topbar-actions {
-    justify-content: center;
-    gap: 8px;
+    justify-content: flex-end;
+    gap: 6px;
     order: 2;
     width: 100%;
     margin-top: 8px;
+    flex-wrap: nowrap;
   }
 
   .brand {
     order: 1;
     font-size: 1rem;
+  }
+
+  .auth-button {
+    white-space: nowrap;
+    font-size: 0.72rem;
+    padding: 0 8px;
   }
 
   .episode-list {
