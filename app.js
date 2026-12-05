@@ -32,6 +32,7 @@ const NICKNAME_KEY = "melpiscan-nickname";
 let nicknameResolve = null;
 const readerTitle = document.querySelector("#reader-title");
 const pageList = document.querySelector("#page-list");
+const episodeLibrary = document.querySelector("#episode-library");
 const readerStatus = document.querySelector("#reader-status");
 const progressBar = document.querySelector("#progress-bar");
 const themePicker = document.querySelector("#theme-picker");
@@ -249,6 +250,13 @@ function updateOwnerControls(user) {
   signInButton.hidden = owner || !client;
   signOutButton.hidden = !owner;
   linkDiscordButton.hidden = !owner || hasDiscordIdentity(user);
+  if (!user) {
+    episodeLibrary.hidden = true;
+    seriesFeature.hidden = true;
+    pageList.replaceChildren();
+    readerTitle.textContent = "";
+    readerStatus.textContent = "";
+  }
   renderNickname();
 }
 
@@ -459,6 +467,13 @@ function configureBookTilt() {
 
 async function loadEpisodes() {
   if (!client) return;
+  if (!currentUser) {
+    loginStatus.textContent = t("loginRequired");
+    passwordResetForm.hidden = true;
+    loginForm.hidden = false;
+    loginDialog.showModal();
+    return;
+  }
 
   const { data, error } = await client
     .from("episodes")
@@ -468,6 +483,7 @@ async function loadEpisodes() {
   if (error) throw error;
   pageStatus.textContent = "";
   renderEpisodes(data);
+  episodeLibrary.hidden = false;
 }
 
 async function openEpisode(episode) {
@@ -775,6 +791,9 @@ function handleAuthSession(session) {
     return;
   }
   updateOwnerControls(user);
+  if (user && isOwner(user)) {
+    void loadEpisodes().catch(showPageError);
+  }
 }
 
 function updateProgress() {
