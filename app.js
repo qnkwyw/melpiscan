@@ -622,8 +622,34 @@ async function loadEpisodes() {
     .order("created_at", { ascending: false });
 
   if (error) throw error;
+
+  // ลบตอนซ้ำที่มีชื่อเดียวกัน (เก็บตอนล่าสุด) — ล้างซ้ำจากการกดอัปโหลดหลายครั้ง
+  const seenTitles = new Set();
+  const unique = [];
+  const dupIds = [];
+  const dupPaths = [];
+  for (const ep of data) {
+    if (seenTitles.has(ep.title)) {
+      dupIds.push(ep.id);
+      try {
+        const p = JSON.parse(ep.storage_path);
+        if (Array.isArray(p)) dupPaths.push(...p);
+        else dupPaths.push(ep.storage_path);
+      } catch (e) {
+        dupPaths.push(ep.storage_path);
+      }
+    } else {
+      seenTitles.add(ep.title);
+      unique.push(ep);
+    }
+  }
+  if (dupIds.length) {
+    await client.from("episodes").delete().in("id", dupIds);
+    if (dupPaths.length) await client.storage.from("episodes").remove(dupPaths);
+  }
+
   pageStatus.textContent = "";
-  await renderEpisodes(data);
+  await renderEpisodes(unique);
   episodeLibrary.hidden = false;
 }
 
