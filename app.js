@@ -372,18 +372,18 @@ function loadImage(file) {
   });
 }
 
-function stitchImages(images, maxWidth = 1600, quality = 0.92) {
+function stitchImages(images, maxWidth = 1600, quality = 0.95) {
   return new Promise((resolve, reject) => {
     if (!images.length) {
       reject(new Error("ไม่มีรูปให้ต่อ"));
       return;
     }
-    // Safe browser canvas limits (area + per-dimension) to avoid toBlob returning null
+    // ขีดจำกัดจริงของเบราว์เซอร์ (Chrome: 268M px, สูงสุด 65535) — ใช้ให้สูงสุดเพื่อคงคุณภาพ
     const MAX_WIDTH = maxWidth;
-    const MAX_HEIGHT = 16000;
-    const MAX_AREA = 16000 * 1600;
+    const MAX_HEIGHT = 32767;
+    const MAX_AREA = 1600 * 32767;
 
-    // First pass: scale each image to maxWidth, compute total height
+    // คำนวณขนาดแต่ละรูปเมื่อปรับให้กว้างไม่เกิน maxWidth
     const base = images.map((img) => {
       const w = img.width || 1;
       const h = img.height || 1;
@@ -392,7 +392,7 @@ function stitchImages(images, maxWidth = 1600, quality = 0.92) {
     });
     const baseTotalHeight = base.reduce((sum, r) => sum + r.height, 0) || 1;
 
-    // Compute a global scale so width, height, and area all fit within limits
+    // ปรับ scale เฉพาะเมื่อเกินขีดจำกัดเท่านั้น (ถ้าไม่�เกิน = scale 1 = คงคุณภาพเต็ม)
     let scale = 1;
     if (baseTotalHeight > MAX_HEIGHT) scale = Math.min(scale, MAX_HEIGHT / baseTotalHeight);
     if (MAX_WIDTH * baseTotalHeight * scale * scale > MAX_AREA) {
