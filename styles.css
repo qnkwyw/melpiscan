@@ -628,18 +628,21 @@ main {
 }
 
 .reading-progress {
-  position: sticky;
-  z-index: 2;
-  top: 132px;
-  height: 2px;
-  background: var(--line);
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: rgba(127, 127, 127, 0.15);
 }
 
 .reading-progress div {
   width: 0;
   height: 100%;
-  background: var(--accent);
-  transition: width 100ms linear;
+  background: linear-gradient(90deg, #a78bfa, #d946ef, #22d3ee);
+  box-shadow: 0 0 8px rgba(167, 139, 250, 0.8);
+  transition: width 120ms linear;
 }
 
 .reader-status {
@@ -842,7 +845,7 @@ main {
   }
 
   .reading-progress {
-    top: 124px;
+    top: 0;
   }
 
   .page-list {
