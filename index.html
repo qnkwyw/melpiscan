@@ -2,7 +2,7 @@
 <html lang="th">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta
       name="description"
       content="MelpiScan เว็บอ่านเว็บตูน เลือกธีมสีและอ่านตอนที่เผยแพร่"
@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#160f20" />
     <meta name="google-site-verification" content="t4Uyt_T5yqA2razSb6I15qRHIdiJWAMpz9JIvOEFSak" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=17" />
+    <link rel="stylesheet" href="./styles.css?v=18" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
     <script src="./app.js?v=23" defer></script>
@@ -70,14 +70,15 @@
           <div class="book-scene" data-book-scene>
             <div class="book-object" data-book-object>
               <div class="book-pages" aria-hidden="true"></div>
-              <img
+<img
                 class="series-cover"
                 src="./lookism-cover.png"
                 alt="Lookism cover"
                 width="222"
                 height="390"
+                loading="lazy"
                 decoding="async"
-              />
+/>
               <span class="book-spine" aria-hidden="true"></span>
               <span class="book-gloss" aria-hidden="true"></span>
             </div>
@@ -93,7 +94,7 @@
       <section id="reader" class="reader" hidden>
         <div class="reader-toolbar">
           <h1 id="reader-title" class="reader-title"></h1>
-          <button id="library-button" class="button button-secondary" type="button" data-i18n="homeButton">หน้าหลัก</button>
+          <button id="library-button" class="button button-secondary library-button" type="button" data-i18n="homeButton">หน้าหลัก</button>
         </div>
         <div class="reading-progress" aria-label="ความคืบหน้าในการอ่าน">
           <div id="progress-bar"></div>

@@ -179,6 +179,75 @@ select {
   gap: 9px;
 }
 
+.nickname-display {
+  background: var(--bar-background);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 6px 12px;
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  box-shadow: 0 0 10px var(--glow), 0 0 24px var(--glow);
+  transition: box-shadow 200ms ease, transform 120ms ease;
+}
+.nickname-display:hover {
+  box-shadow: 0 0 20px var(--glow), 0 0 40px var(--glow);
+  transform: scale(1.05);
+}
+
+.nickname-modal {
+  width: min(calc(100% - 32px), 380px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45), 0 0 30px var(--glow);
+}
+
+.nickname-modal::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(6px);
+}
+
+.nickname-form {
+  display: grid;
+  gap: 14px;
+  padding: 24px;
+}
+
+.nickname-form h2 {
+  margin: 0 0 8px;
+  font-size: 1.15rem;
+}
+
+.nickname-form label {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.nickname-form input {
+  width: 100%;
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--text);
+  font-size: 1rem;
+  padding: 10px 12px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.nickname-form input:focus {
+  border-color: var(--text);
+  box-shadow: 0 0 12px var(--glow);
+}
+
 .theme-picker,
 .language-picker {
   min-height: 38px;
@@ -327,6 +396,11 @@ main {
   margin: 12px 0 0;
   color: var(--muted);
   font-size: 0.82rem;
+}
+
+.login-form #login-status {
+  margin: 4px 0 0;
+  min-height: 1em;
 }
 
 .episode-library {
@@ -521,12 +595,17 @@ main {
   min-height: 0;
   margin: 0 auto;
   background: var(--background);
+  touch-action: pan-y;
+  -webkit-overflow-scrolling: touch;
 }
 
 .page-list img {
   display: block;
   width: 100%;
   height: auto;
+  max-width: 100%;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 
 .privacy-note {
@@ -580,6 +659,21 @@ main {
   margin-top: 10px;
 }
 
+.dialog-actions-start {
+  justify-content: flex-start;
+  margin-top: 0;
+}
+
+.dialog-actions-row {
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 8px;
+}
+
+.dialog-actions-row .forgot-password-link {
+  margin: 0;
+}
+
 .discord-button {
   margin-right: auto;
   background: #5865f2;
@@ -631,6 +725,8 @@ main {
   .topbar {
     flex-wrap: wrap;
     padding: 0 12px;
+    height: auto;
+    min-height: 68px;
   }
 
   .topbar-actions {
@@ -656,6 +752,105 @@ main {
 
   .upload-form .button-primary {
     flex: 1 1 100%;
+  }
+
+  .home {
+    padding: 20px 12px 72px;
+  }
+
+  .reader {
+    padding-bottom: 88px;
+  }
+
+  .reader-toolbar {
+    top: 68px;
+    min-height: 56px;
+    padding: 8px 12px;
+  }
+
+  .reader-title {
+    font-size: 0.84rem;
+  }
+
+  .library-button {
+    padding: 0 10px;
+    font-size: 0.78rem;
+  }
+
+  .reading-progress {
+    top: 124px;
+  }
+
+  .page-list {
+    width: 100%;
+    margin: 0;
+    padding: 0 8px;
+  }
+
+  .page-list img {
+    width: 100%;
+  }
+
+  .reader-status {
+    width: 100%;
+    margin: 8px 0;
+    padding: 0 12px;
+  }
+
+  .dialog-actions {
+    justify-content: center;
+  }
+
+  .login-dialog,
+  .nickname-modal {
+    width: min(calc(100% - 24px), 95vw);
+    border-radius: 16px;
+  }
+
+  .login-form,
+  .nickname-form {
+    padding: 20px 16px;
+    gap: 12px;
+  }
+
+  .button {
+    min-height: 44px;
+    font-size: 0.9rem;
+    padding: 0 14px;
+  }
+
+  .upload-form {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .upload-form > label:first-child {
+    flex: 0 0 auto;
+    text-align: left;
+  }
+
+  .selected-file-name {
+    text-align: center;
+    white-space: normal;
+    text-overflow: clip;
+  }
+
+  .topbar-actions {
+    justify-content: center;
+    gap: 8px;
+    order: 2;
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .brand {
+    order: 1;
+    font-size: 1rem;
+  }
+
+  .episode-list {
+    grid-template-columns: 1fr;
   }
 }
 
