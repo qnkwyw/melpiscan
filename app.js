@@ -94,6 +94,7 @@ const translations = {
     readerError: "เปิดตอนไม่สำเร็จ",
     imageError: "โหลดภาพตอนนี้ไม่สำเร็จ",
     ownerOnly: "บัญชีนี้ไม่มีสิทธิ์จัดการตอน",
+    loginRequired: "กรุณาเข้าสู่ระบบก่อนอ่านตอน",
     invalidPng: "กรุณาเลือกไฟล์ PNG ที่ถูกต้อง",
     titleRequired: "กรุณากรอกชื่อตอน",
     uploading: "กำลังอัปโหลดตอน...",
@@ -170,6 +171,7 @@ const translations = {
     readerError: "Could not open this episode",
     imageError: "Could not load this episode image",
     ownerOnly: "This account cannot manage episodes",
+    loginRequired: "Please sign in before reading this episode",
     invalidPng: "Choose a valid PNG file",
     titleRequired: "Enter an episode title",
     uploading: "Uploading episode...",
@@ -469,6 +471,14 @@ async function loadEpisodes() {
 }
 
 async function openEpisode(episode) {
+  if (!currentUser) {
+    loginStatus.textContent = t("loginRequired");
+    passwordResetForm.hidden = true;
+    loginForm.hidden = false;
+    loginDialog.showModal();
+    return;
+  }
+
   readerTitle.textContent = episode.title;
   pageList.replaceChildren();
   readerStatus.textContent = "";
