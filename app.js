@@ -549,6 +549,17 @@ function showPasswordResetForm() {
   if (!loginDialog.open) loginDialog.showModal();
 }
 
+function getRecoveryTokensFromUrl() {
+  const sources = [window.location.hash.slice(1), window.location.search.slice(1)];
+  for (const source of sources) {
+    const params = new URLSearchParams(source);
+    const access_token = params.get("access_token");
+    const refresh_token = params.get("refresh_token");
+    if (access_token && refresh_token) return { access_token, refresh_token };
+  }
+  return null;
+}
+
 async function updatePassword(event) {
   event.preventDefault();
   const password = document.querySelector("#new-password").value;
@@ -561,12 +572,20 @@ async function updatePassword(event) {
   passwordResetStatus.textContent = t("passwordResetInProgress");
   const { data: sessionData } = await client.auth.getSession();
   let session = sessionData?.session;
-  if (!session && recoverySession?.access_token && recoverySession.refresh_token) {
-    const restored = await client.auth.setSession({
-      access_token: recoverySession.access_token,
-      refresh_token: recoverySession.refresh_token
-    });
-    session = restored?.data?.session;
+  if (!session) {
+    let tokens = null;
+    if (recoverySession?.access_token && recoverySession.refresh_token) {
+      tokens = {
+        access_token: recoverySession.access_token,
+        refresh_token: recoverySession.refresh_token
+      };
+    } else {
+      tokens = getRecoveryTokensFromUrl();
+    }
+    if (tokens) {
+      const restored = await client.auth.setSession(tokens);
+      session = restored?.data?.session;
+    }
   }
   if (!session) {
     passwordResetStatus.textContent = "ลิงก์รีเซ็ตรหัสผ่านหมดอายุหรือถูกใช้ไปแล้ว กรุณาขอลิงก์ใหม่";
