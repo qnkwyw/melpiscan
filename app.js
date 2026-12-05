@@ -268,6 +268,42 @@ function getNickname() {
   }
 }
 
+let nicknameForced = false;
+
+async function openNicknameModal(forced = false) {
+  nicknameForced = forced;
+  const current = getNickname();
+  nicknameForm.reset();
+  nicknameInput.value = current || "";
+  nicknameInput.placeholder = "";
+  nicknameModal.showModal();
+  for (;;) {
+    const next = await new Promise((resolve) => {
+      nicknameResolve = resolve;
+      nicknameInput.focus();
+    });
+    nicknameModal.close();
+    if (!nicknameForced) {
+      const trimmed = (next || "").trim();
+      try {
+        if (trimmed) localStorage.setItem(NICKNAME_KEY, trimmed);
+        else localStorage.removeItem(NICKNAME_KEY);
+      } catch (e) {
+      }
+      renderNickname();
+      return;
+    }
+    const trimmed = (next || "").trim();
+    if (trimmed) {
+      localStorage.setItem(NICKNAME_KEY, trimmed);
+      nicknameForced = false;
+      renderNickname();
+      return;
+    }
+    nicknameModal.showModal();
+  }
+}
+
 function renderNickname() {
   if (!currentUser) {
     nicknameDisplay.hidden = true;
@@ -278,28 +314,8 @@ function renderNickname() {
   nicknameDisplay.hidden = false;
 }
 
-nicknameDisplay.addEventListener("click", async () => {
-  const current = getNickname();
-  nicknameForm.reset();
-  nicknameInput.value = current || "";
-  nicknameInput.placeholder = "";
-  nicknameModal.showModal();
-  const next = await new Promise((resolve) => {
-    nicknameResolve = resolve;
-    nicknameInput.focus();
-  });
-  nicknameModal.close();
-  if (next === null) return;
-  const trimmed = next.trim();
-  try {
-    if (trimmed) {
-      localStorage.setItem(NICKNAME_KEY, trimmed);
-    } else {
-      localStorage.removeItem(NICKNAME_KEY);
-    }
-  } catch (e) {
-  }
-  renderNickname();
+nicknameDisplay.addEventListener("click", () => {
+  void openNicknameModal(false);
 });
 
 nicknameCancel.addEventListener("click", () => {
@@ -783,6 +799,9 @@ async function linkDiscordIdentity() {
 function handleAuthSession(session) {
   const user = session?.user || null;
   updateOwnerControls(user);
+  if (user && !getNickname()) {
+    void openNicknameModal(true);
+  }
   if (user) {
     void loadEpisodes().catch(showPageError);
   }
@@ -964,7 +983,6 @@ if (client) {
     .then(({ data, error }) => {
       if (error) throw error;
       handleAuthSession(data.session);
-      return loadEpisodes();
     })
     .catch(showPageError);
 }
