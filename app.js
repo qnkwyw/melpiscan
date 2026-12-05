@@ -12,6 +12,7 @@ const selectedFileName = document.querySelector("#selected-file-name");
 const ownerStatus = document.querySelector("#owner-status");
 const publishButton = document.querySelector("#publish-button");
 const signInButton = document.querySelector("#sign-in-button");
+const signUpButton = document.querySelector("#sign-up-button");
 const signOutButton = document.querySelector("#sign-out-button");
 const loginDialog = document.querySelector("#login-dialog");
 const loginForm = document.querySelector("#login-form");
@@ -91,6 +92,10 @@ const translations = {
     deleteCleanupError: "นำตอนออกแล้ว แต่ลบไฟล์บนคลาวด์ไม่สำเร็จ",
     loginInProgress: "กำลังตรวจสอบบัญชี...",
     loginError: "เข้าสู่ระบบไม่สำเร็จ",
+    signUp: "สมัครสมาชิก",
+    noAccountHint: "ยังไม่มีบัญชี ? ลงทะเบียนเพื่อเข้าสู่ระบบ",
+    signUpError: "สมัครสมาชิกไม่สำเร็จ",
+    signUpSuccess: "สมัครสมาชิกแล้ว กรุณายืนยันอีเมล",
     unauthorizedLogin: "บัญชีนี้ไม่ได้รับสิทธิ์เจ้าของ",
     discordRedirect: "กำลังเชื่อมต่อ Discord...",
     discordLinkRequired: "เข้าสู่ระบบด้วยบัญชีเจ้าของก่อน แล้วเชื่อม Discord",
@@ -159,6 +164,10 @@ const translations = {
     deleteCleanupError: "Episode removed, but cloud file cleanup failed",
     loginInProgress: "Checking account...",
     loginError: "Sign-in failed",
+    signUp: "Sign up",
+    noAccountHint: "No account yet? Register to sign in",
+    signUpError: "Sign-up failed",
+    signUpSuccess: "Signed up. Please confirm your email.",
     unauthorizedLogin: "This account is not the site owner",
     discordRedirect: "Connecting to Discord...",
     discordLinkRequired: "Sign in as the owner first, then connect Discord",
@@ -523,6 +532,19 @@ async function signIn(event) {
   }
 }
 
+async function signUp() {
+  const email = document.querySelector("#login-email").value.trim();
+  const password = document.querySelector("#login-password").value;
+
+  loginStatus.textContent = t("loginInProgress");
+  const { data, error } = await client.auth.signUp({ email, password });
+  if (error) {
+    loginStatus.textContent = `${t("signUpError")}: ${error.message}`;
+    return;
+  }
+  loginStatus.textContent = t("signUpSuccess");
+}
+
 async function sendPasswordRecovery() {
   const emailInput = document.querySelector("#login-email");
   const email = emailInput.value.trim();
@@ -764,6 +786,12 @@ signInButton.addEventListener("click", () => {
   passwordResetForm.hidden = true;
   loginForm.hidden = false;
   loginDialog.showModal();
+});
+
+signUpButton.addEventListener("click", () => {
+  void signUp().catch((error) => {
+    loginStatus.textContent = `${t("signUpError")}: ${error.message || String(error)}`;
+  });
 });
 
 passwordRecoveryButton.addEventListener("click", () => {

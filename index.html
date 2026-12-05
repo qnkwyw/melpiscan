@@ -13,7 +13,7 @@
     <link rel="stylesheet" href="./styles.css?v=8" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=8" defer></script>
+    <script src="./app.js?v=10" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -107,16 +107,20 @@
         <h2 id="login-title" data-i18n="loginTitle">เข้าสู่ระบบเจ้าของ</h2>
         <label for="login-email" data-i18n="emailLabel">อีเมล</label>
         <input id="login-email" name="email" type="email" autocomplete="username" required />
-        <label for="login-password" data-i18n="passwordLabel">รหัสผ่าน</label>
-        <input id="login-password" name="password" type="password" autocomplete="current-password" required />
-        <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
-        <div class="dialog-actions">
-          <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
-          <button id="password-recovery-button" class="button button-secondary" type="button" data-i18n="forgotPassword">ลืมรหัสผ่าน?</button>
-          <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
-          <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบ</button>
-        </div>
-        <p class="login-hint" data-i18n="discordSetupHint">ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด “เชื่อม Discord” ก่อน</p>
+    <label for="login-password" data-i18n="passwordLabel">รหัสผ่าน</label>
+    <input id="login-password" name="password" type="password" autocomplete="current-password" required />
+    <button id="password-recovery-button" class="button button-link" type="button" data-i18n="forgotPassword">ลืมรหัสผ่าน?</button>
+    <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
+    <div class="dialog-actions">
+      <button id="sign-up-button" class="button button-secondary" type="button" data-i18n="signUp">สมัครสมาชิก</button>
+      <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบ</button>
+    </div>
+    <p class="login-hint-link" data-i18n="noAccountHint">ยังไม่มีบัญชี ? ลงทะเบียนเพื่อเข้าสู่ระบบ</p>
+    <div class="dialog-actions">
+      <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
+      <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
+    </div>
+    <p class="login-hint" data-i18n="discordSetupHint">ครั้งแรกให้เข้าสู่ระบบด้วยอีเมล แล้วกด "เชื่อม Discord" ก่อน</p>
       </form>
       <form id="password-reset-form" class="login-form" hidden>
         <h2 data-i18n="resetPasswordTitle">ตั้งรหัสผ่านใหม่</h2>
