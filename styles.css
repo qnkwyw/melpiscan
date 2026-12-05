@@ -803,6 +803,21 @@ main {
     gap: 12px;
   }
 
+  .dialog-actions,
+  .dialog-actions-row {
+    justify-content: stretch;
+    flex-wrap: nowrap;
+    flex-direction: row;
+  }
+
+  .dialog-actions .button,
+  .dialog-actions-row .button {
+    flex: 1 1 0;
+    padding: 0 8px;
+    font-size: 0.78rem;
+    white-space: nowrap;
+  }
+
   .button {
     min-height: 44px;
     font-size: 0.9rem;

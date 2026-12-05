@@ -10,10 +10,10 @@
     <meta name="theme-color" content="#160f20" />
     <meta name="google-site-verification" content="t4Uyt_T5yqA2razSb6I15qRHIdiJWAMpz9JIvOEFSak" />
     <title>MelpiScan — Webtoon Reader</title>
-    <link rel="stylesheet" href="./styles.css?v=18" />
+    <link rel="stylesheet" href="./styles.css?v=19" />
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
     <script src="./supabase-config.js?v=2" defer></script>
-    <script src="./app.js?v=26" defer></script>
+    <script src="./app.js?v=28" defer></script>
   </head>
   <body>
     <header class="topbar">
@@ -115,12 +115,12 @@
       <p class="login-hint forgot-password-link" style="font-size: 0.78rem; color: var(--muted); margin-right: 8px;">
         <a href="#" id="forgot-password-link" data-i18n="forgotPassword">ลืมรหัสผ่าน?</a>
       </p>
+      <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
       <button class="button button-primary" type="submit" data-i18n="signIn">เข้าสู่ระบบด้วยอีเมล</button>
     </div>
     <p id="login-status" class="login-status" role="status" aria-live="polite"></p>
     <div class="dialog-actions">
       <button id="google-login-button" class="button google-button" type="button" data-i18n="signInGoogle">เข้าสู่ระบบด้วย Google</button>
-      <button id="discord-login-button" class="button discord-button" type="button" data-i18n="signInDiscord">เข้าสู่ระบบด้วย Discord</button>
     </div>
     <button id="close-login" class="button button-secondary" type="button" data-i18n="cancel">ยกเลิก</button>
 </div>
